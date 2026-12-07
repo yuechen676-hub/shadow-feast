@@ -1,0 +1,30 @@
+// GDD 第07节配色（开灯 / 关灯）。
+export const PALETTE = {
+  on: {
+    wall: '#E8DCC6',
+    floor: '#C5AA88',
+    furniture: '#A67B65',
+    light: '#FFF0B3',
+    player: '#201D29',
+  },
+  off: {
+    wall: '#343447',
+    floor: '#494657',
+    furniture: '#625B70',
+    light: '#F8DEA0',
+    player: '#131219',
+  },
+  background: '#1b1922',
+  shadow: '#2a2537',
+  shadowDepleted: '#8f877f',
+  guardShadow: '#1d2236',
+  fragment: '#3b2f5c',
+  fragmentOutline: '#b9a8f0',
+  windowPatch: '#FFF0B3',
+  view: '#FFF6DA',
+  flashlight: '#FFF3C4',
+  danger: '#e07a5f',
+  targetOutline: '#FFF0B3',
+  lockedOutline: '#cbb994',
+  debug: '#ff3fa4',
+} as const;
