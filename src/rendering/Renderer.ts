@@ -1,11 +1,15 @@
 // 场景、固定正交等距相机、房间与家具、投影/亮斑/视野与角色视图、开关灯明暗过渡。只读 GameState。
 
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js';
 import { CAMERA_DIR } from '../config/camera';
 import { PALETTE } from '../config/palette';
 import { ROOM } from '../config/room';
 import { BASE_RESOURCE_COUNT, type GameState, type ResourceState } from '../core/GameState';
 import { allMaterials, buildFurniture, mat } from './furniture';
+import { placeModel } from './models';
 import { GuardView, PlayerView, PolyMesh, styleShadow, type ShadowMode } from './views';
 
 /** 开灯配色 → 关灯配色的映射；未列出的材质按统一系数压暗偏冷 */
@@ -39,14 +43,19 @@ export class Renderer {
   private readonly player = new PlayerView();
   private readonly guard = new GuardView();
   private readonly reachRing: THREE.Mesh;
+  /** 主灯（天花板吊灯）的暖光，随开关灯淡入淡出 */
+  private readonly mainLight = new THREE.PointLight('#FFD9A0', 0, 9, 1.6);
   private time = 0;
   /** 0 = 开灯，1 = 关灯 */
   private dark = 0;
 
   showAllOutlines = false;
   showReach = false;
+  /** 像素风（试验）：>0 时用 Three.js 自带的 RenderPixelatedPass 低分辨率渲染 + 边缘描线 */
+  private composer: EffectComposer | null = null;
+  private pixelPass: RenderPixelatedPass | null = null;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, opts: { pixelSize?: number } = {}) {
     this.gl = new THREE.WebGLRenderer({ antialias: true });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(this.gl.domElement);
@@ -60,13 +69,14 @@ export class Renderer {
 
     this.windowPane = new THREE.MeshBasicMaterial({ color: PALETTE.on.light });
     this.buildRoom();
+    this.buildDecor();
 
-    // 地面层次：亮斑 < 资源投影 < 守卫投影 < 视野 < 手电
-    this.patch = new PolyMesh(0.003, 16, { blending: THREE.AdditiveBlending, renderOrder: 0 }).addTo(this.scene);
+    // 地面层次（自下而上）：地毯 0.008 < 亮斑 < 资源投影 < 守卫投影 < 视野 < 手电 < 玩家
+    this.patch = new PolyMesh(0.015, 16, { blending: THREE.AdditiveBlending, renderOrder: 0 }).addTo(this.scene);
     this.patch.fillMat.color.set(PALETTE.windowPatch);
-    this.guardShadow = new PolyMesh(0.012, 16, { renderOrder: 2 }).addTo(this.scene);
-    this.viewCone = new PolyMesh(0.016, 48, { renderOrder: 3 }).addTo(this.scene);
-    this.flashCone = new PolyMesh(0.018, 48, { blending: THREE.AdditiveBlending, renderOrder: 4 }).addTo(this.scene);
+    this.guardShadow = new PolyMesh(0.034, 16, { renderOrder: 2 }).addTo(this.scene);
+    this.viewCone = new PolyMesh(0.037, 48, { renderOrder: 3 }).addTo(this.scene);
+    this.flashCone = new PolyMesh(0.04, 48, { blending: THREE.AdditiveBlending, renderOrder: 4 }).addTo(this.scene);
 
     this.scene.add(this.player.group, this.guard.group);
 
@@ -75,8 +85,18 @@ export class Renderer {
       new THREE.MeshBasicMaterial({ color: PALETTE.debug, transparent: true, opacity: 0.7, depthWrite: false }),
     );
     this.reachRing.rotation.x = -Math.PI / 2;
-    this.reachRing.position.y = 0.05;
+    this.reachRing.position.y = 0.06;
     this.scene.add(this.reachRing);
+
+    if (opts.pixelSize && opts.pixelSize > 1) {
+      this.composer = new EffectComposer(this.gl);
+      this.pixelPass = new RenderPixelatedPass(opts.pixelSize, this.scene, this.camera, {
+        normalEdgeStrength: 0.35,
+        depthEdgeStrength: 0.45,
+      });
+      this.composer.addPass(this.pixelPass);
+      this.composer.addPass(new OutputPass());
+    }
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -111,10 +131,21 @@ export class Renderer {
     add(0.04, 0.06, 0.06, '#E2C46E', 0.06, 0.95, ROOM.exit.z + 0.35);
   }
 
+  private buildDecor(): void {
+    for (const d of ROOM.decor) {
+      const m = placeModel(d.model, d.x, d.z, d.scale, d.yaw ?? 0, d.y ?? 0, d.flattenTo);
+      if (m) this.scene.add(m);
+    }
+    // 主灯的室内补光：放在房间上方中央
+    this.mainLight.position.set(ROOM.width / 2, 2.4, ROOM.depth / 2);
+    this.scene.add(this.mainLight);
+  }
+
   resize(): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
     this.gl.setSize(w, h);
+    this.composer?.setSize(w, h);
     this.fitCamera(w / h);
   }
 
@@ -150,7 +181,7 @@ export class Renderer {
     const n = Math.max(s.resources.length, this.shadows.length);
     for (let i = 0; i < n; i++) {
       const r = s.resources[i] ?? null;
-      if (r && !this.shadows[i]) this.shadows[i] = new PolyMesh(0.004 + i * 0.0004).addTo(this.scene);
+      if (r && !this.shadows[i]) this.shadows[i] = new PolyMesh(0.02 + Math.min(i, 60) * 0.0002).addTo(this.scene);
       if (this.propOwner[i] === r) continue;
       const rebuild = i >= BASE_RESOURCE_COUNT || !this.props[i];
       if (rebuild) {
@@ -188,6 +219,7 @@ export class Renderer {
     this.hemi.color.set('#fff6e8').lerp(new THREE.Color('#9aa0d8'), k);
     this.sunLight.intensity = 2.2 - 1.0 * k;
     this.windowPane.color.set(PALETTE.on.light).lerp(new THREE.Color(PALETTE.off.light), k);
+    this.mainLight.intensity = 2.5 * (1 - k);
   }
 
   render(s: GameState, frameDt: number): void {
@@ -258,6 +290,7 @@ export class Renderer {
     this.reachRing.position.z = s.player.pos.z;
     this.reachRing.scale.setScalar(a.reach || 0.01);
 
-    this.gl.render(this.scene, this.camera);
+    if (this.composer) this.composer.render(frameDt);
+    else this.gl.render(this.scene, this.camera);
   }
 }

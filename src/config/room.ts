@@ -15,6 +15,23 @@ export interface FurnitureDef {
   d: number;
   /** 高度（决定投影长度） */
   h: number;
+  /** 外部模型名（public/models/kenney/<model>.glb）；缺省或加载失败时用程序化几何体 */
+  model?: string;
+  /** 模型绕 Y 轴旋转（度） */
+  yaw?: number;
+}
+
+/** 纯装饰（不碰撞、不产生玩法投影）：只放贴地或悬空的物件，避免出现“没有影子的实物” */
+export interface DecorDef {
+  model: string;
+  x: number;
+  z: number;
+  /** 底面高度 */
+  y?: number;
+  scale: number;
+  yaw?: number;
+  /** 压扁到指定高度（地毯：低于所有地面投影层） */
+  flattenTo?: number;
 }
 
 export const ROOM = {
@@ -42,26 +59,35 @@ export const ROOM = {
   // 资源配置：Lv.1 共 64 点，Lv.2 共 55 点，Lv.3 共 55 点（GDD 第03节）。
   // 数组下标即资源固定 ID（同距排序用）。
   furniture: [
+    // 尺寸 = Kenney 模型包围盒 × 缩放（统一 ~2–2.4 倍；衣柜、床在宽度上略拉伸）。
     // —— A 初始区（前左）——
-    { kind: 'toy', cx: 2.2, cz: 6.3, w: 0.35, d: 0.35, h: 0.3 },
-    { kind: 'toy', cx: 3.9, cz: 6.7, w: 0.35, d: 0.35, h: 0.3 },
-    { kind: 'book', cx: 1.2, cz: 7.2, w: 0.35, d: 0.28, h: 0.3 },
+    { kind: 'toy', cx: 2.2, cz: 6.3, w: 0.35, d: 0.22, h: 0.41, model: 'bear', yaw: 20 },
+    { kind: 'toy', cx: 3.9, cz: 6.7, w: 0.35, d: 0.22, h: 0.41, model: 'bear', yaw: -15 },
+    { kind: 'book', cx: 1.2, cz: 7.2, w: 0.36, d: 0.23, h: 0.25, model: 'books' },
     { kind: 'cup', cx: 3.0, cz: 3.0, w: 0.26, d: 0.26, h: 0.35 },
     // —— 散落的小物件 ——
-    { kind: 'toy', cx: 6.6, cz: 6.9, w: 0.35, d: 0.35, h: 0.3 },
-    { kind: 'toy', cx: 7.0, cz: 2.6, w: 0.35, d: 0.35, h: 0.3 },
-    { kind: 'book', cx: 6.6, cz: 4.6, w: 0.35, d: 0.28, h: 0.3 },
+    { kind: 'toy', cx: 6.6, cz: 6.9, w: 0.35, d: 0.22, h: 0.41, model: 'bear', yaw: 0 },
+    { kind: 'toy', cx: 7.0, cz: 2.6, w: 0.35, d: 0.22, h: 0.41, model: 'bear', yaw: 30 },
+    { kind: 'book', cx: 6.6, cz: 4.6, w: 0.36, d: 0.23, h: 0.25, model: 'books', yaw: 70 },
     { kind: 'cup', cx: 8.0, cz: 1.6, w: 0.26, d: 0.26, h: 0.35 },
     // —— 后墙书桌组 ——
-    { kind: 'desk', cx: 2.1, cz: 0.55, w: 1.8, d: 0.9, h: 0.85 },
-    { kind: 'chair', cx: 2.1, cz: 1.45, w: 0.6, d: 0.6, h: 1.0 },
-    { kind: 'lamp', cx: 3.5, cz: 0.4, w: 0.45, d: 0.45, h: 1.6 },
-    { kind: 'plant', cx: 0.45, cz: 2.6, w: 0.55, d: 0.55, h: 1.1 },
+    { kind: 'desk', cx: 2.1, cz: 0.5, w: 1.76, d: 0.94, h: 0.92, model: 'desk' },
+    { kind: 'chair', cx: 2.1, cz: 1.45, w: 0.64, d: 0.6, h: 1.16, model: 'chairDesk' },
+    { kind: 'lamp', cx: 3.5, cz: 0.4, w: 0.29, d: 0.33, h: 1.63, model: 'lampRoundFloor' },
+    { kind: 'plant', cx: 0.45, cz: 2.6, w: 0.38, d: 0.43, h: 1.18, model: 'pottedPlant' },
     // —— B 中央区 ——
-    { kind: 'desk', cx: 5.0, cz: 4.0, w: 1.6, d: 0.9, h: 0.85 },
-    { kind: 'chair', cx: 5.0, cz: 4.9, w: 0.6, d: 0.6, h: 1.0 },
+    { kind: 'desk', cx: 5.0, cz: 4.0, w: 1.68, d: 0.89, h: 0.65, model: 'table' },
+    { kind: 'chair', cx: 5.0, cz: 4.9, w: 0.44, d: 0.44, h: 1.03, model: 'chair' },
     // —— C 大资源区 ——
-    { kind: 'wardrobe', cx: 5.6, cz: 0.45, w: 1.6, d: 0.8, h: 2.2 },
-    { kind: 'bed', cx: 9.0, cz: 5.9, w: 1.8, d: 2.6, h: 0.7 },
+    { kind: 'wardrobe', cx: 5.6, cz: 0.4, w: 1.6, d: 0.65, h: 2.21, model: 'bookcaseClosedDoors' },
+    { kind: 'bed', cx: 9.0, cz: 5.9, w: 1.71, d: 2.59, h: 0.75, model: 'bedSingle' },
   ] as FurnitureDef[],
+
+  decor: [
+    { model: 'rugRectangle', x: 5.0, z: 4.4, scale: 2.2, flattenTo: 0.008 },
+    { model: 'rugRound', x: 2.7, z: 6.5, scale: 1.9, flattenTo: 0.008 },
+    // 主灯：后墙两盏壁灯（开关控制的就是它们；吊灯在等距视角下像落在地上，故不用）
+    { model: 'lampWall', x: 1.0, z: 0.19, y: 1.75, scale: 2.5 },
+    { model: 'lampWall', x: 4.0, z: 0.19, y: 1.75, scale: 2.5 },
+  ] as DecorDef[],
 };

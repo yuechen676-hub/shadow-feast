@@ -116,14 +116,14 @@ export class PlayerView {
     this.bodyMat = new THREE.MeshBasicMaterial({ color: PALETTE.on.player });
     const body = new THREE.Mesh(this.bodyGeo, this.bodyMat);
     body.rotation.x = -Math.PI / 2;
-    body.position.y = 0.03;
+    body.position.y = 0.05;
     body.renderOrder = 6;
 
     // 暗处可读性：淡色外轮廓
     this.haloMat = new THREE.MeshBasicMaterial({ color: '#8f88b8', transparent: true, opacity: 0, depthWrite: false });
     this.halo = new THREE.Mesh(this.bodyGeo, this.haloMat);
     this.halo.rotation.x = -Math.PI / 2;
-    this.halo.position.y = 0.025;
+    this.halo.position.y = 0.045;
     this.halo.renderOrder = 5;
     this.group.add(this.halo, body);
 
@@ -169,9 +169,9 @@ export class PlayerView {
       const ex = f.x * r * 0.35 + side.x * s * r * 0.32;
       const ez = f.z * r * 0.35 + side.z * s * r * 0.32;
       const blink = Math.sin(t * 0.9 + i * 0.05) > 0.985 ? 0.15 : 1;
-      this.eyes[i].position.set(ex, 0.05 + er, ez);
+      this.eyes[i].position.set(ex, 0.07 + er, ez);
       this.eyes[i].scale.set(er, er * blink, er);
-      this.pupils[i].position.set(ex + f.x * er * 0.55, 0.05 + er * 1.15, ez + f.z * er * 0.55);
+      this.pupils[i].position.set(ex + f.x * er * 0.55, 0.07 + er * 1.15, ez + f.z * er * 0.55);
       this.pupils[i].scale.setScalar(er * 0.5 * blink);
     }
   }

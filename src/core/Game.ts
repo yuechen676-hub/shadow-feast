@@ -25,7 +25,9 @@ export class Game {
 
   constructor(root: HTMLElement) {
     this.sim = new Simulation(this.bus, GROUND_BASIS);
-    this.renderer = new Renderer(root);
+    // 试验：?pixel=4 开启像素风渲染
+    const pixel = Number(new URLSearchParams(location.search).get('pixel') ?? 0);
+    this.renderer = new Renderer(root, { pixelSize: pixel });
     this.input = new Input(this.renderer.gl.domElement);
     this.hud = new Hud(root);
     this.debug = new DebugPanel(root);

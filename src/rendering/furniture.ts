@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import type { ResourceState } from '../core/GameState';
+import { fitModel } from './models';
 
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 
@@ -54,6 +55,15 @@ function legs(g: THREE.Group, w: number, d: number, h: number, t: number, color:
 
 export function buildFurniture(r: ResourceState, variant: number): THREE.Group {
   const { w, d, h, cx, cz } = r.def;
+  // 优先使用外部模型（精确填满逻辑包围盒）
+  if (r.def.model) {
+    const m = fitModel(r.def.model, r.def, r.def.yaw ?? 0);
+    if (m) {
+      const holder = new THREE.Group();
+      holder.add(m);
+      return holder;
+    }
+  }
   const g = new THREE.Group();
   g.position.set(cx, 0, cz);
 
