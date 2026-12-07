@@ -12,7 +12,7 @@ import { Input } from './Input';
 import { clamp } from './math';
 import { Simulation } from './Simulation';
 
-const GUARD_ICON: Record<string, string> = { Alert: '!', Chase: '!!', Search: '?', Hunt: '✨' };
+const GUARD_ICON: Record<string, string> = { Alert: '!', Chase: '!!', Search: '?', Hunt: '🔦' };
 
 export class Game {
   readonly bus = new EventBus();

@@ -33,7 +33,7 @@ export interface ResourceType {
 export const RESOURCE_TYPES: Record<ResourceKind, ResourceType> = {
   toy: { name: '靠垫', energy: 3, time: 1.6, stage: 1, solid: false },
   book: { name: '书本', energy: 5, time: 2.4, stage: 1, solid: false },
-  cup: { name: '杯子', energy: 5, time: 2.4, stage: 1, solid: false },
+  cup: { name: '药水瓶', energy: 5, time: 2.4, stage: 1, solid: false },
   chair: { name: '椅子', energy: 10, time: 4, stage: 1, solid: true },
   plant: { name: '盆栽', energy: 12, time: 5, stage: 1, solid: true },
   lamp: { name: '台灯', energy: 15, time: 6, stage: 2, solid: true },

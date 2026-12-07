@@ -122,7 +122,7 @@ export class Renderer {
         continue;
       }
       if (!d.model) continue;
-      const m = placeModel(d.model, d.x, d.z, d.scale, d.yaw ?? 0, d.y ?? 0, d.flattenTo);
+      const m = placeModel(d.model, d.x, d.z, d.scale, d.yaw ?? 0, d.y ?? 0, d.flattenTo, d.tilt ?? 0);
       if (m) this.scene.add(m);
     }
     // 主灯的室内补光：放在房间上方中央

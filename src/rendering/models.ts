@@ -42,11 +42,13 @@ export function fitModel(
   box: { cx: number; cz: number; w: number; d: number; h: number },
   yawDeg = 0,
   y0 = 0,
+  tiltDeg = 0,
 ): THREE.Object3D | null {
   const t = templates.get(name);
   if (!t) return null;
   const inner = t.clone(true);
-  inner.rotation.y = THREE.MathUtils.degToRad(yawDeg);
+  // 先绕 Y 转朝向，再在自身坐标里绕 X 倾倒（例如让竖立的书平躺）
+  inner.rotation.set(THREE.MathUtils.degToRad(tiltDeg), THREE.MathUtils.degToRad(yawDeg), 0, 'YXZ');
   const wrap = new THREE.Group();
   wrap.add(inner);
   wrap.updateMatrixWorld(true);
@@ -61,16 +63,16 @@ export function fitModel(
 }
 
 /** 按统一比例放置装饰物（尺寸由模型自身决定） */
-export function placeModel(name: string, x: number, z: number, scale: number, yawDeg = 0, y0 = 0, flattenTo?: number): THREE.Object3D | null {
+export function placeModel(name: string, x: number, z: number, scale: number, yawDeg = 0, y0 = 0, flattenTo?: number, tiltDeg = 0): THREE.Object3D | null {
   const t = templates.get(name);
   if (!t) return null;
   const probe = t.clone(true);
-  probe.rotation.y = THREE.MathUtils.degToRad(yawDeg);
+  probe.rotation.set(THREE.MathUtils.degToRad(tiltDeg), THREE.MathUtils.degToRad(yawDeg), 0, 'YXZ');
   const g = new THREE.Group();
   g.add(probe);
   g.updateMatrixWorld(true);
   const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
-  return fitModel(name, { cx: x, cz: z, w: size.x * scale, d: size.z * scale, h: flattenTo ?? size.y * scale }, yawDeg, y0);
+  return fitModel(name, { cx: x, cz: z, w: size.x * scale, d: size.z * scale, h: flattenTo ?? size.y * scale }, yawDeg, y0, tiltDeg);
 }
 
 // —— 角色（带骨骼动画；场景里只有一个实例，直接使用原对象，不克隆）——
