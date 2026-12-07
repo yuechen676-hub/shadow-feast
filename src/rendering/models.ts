@@ -72,3 +72,29 @@ export function placeModel(name: string, x: number, z: number, scale: number, ya
   const size = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
   return fitModel(name, { cx: x, cz: z, w: size.x * scale, d: size.z * scale, h: flattenTo ?? size.y * scale }, yawDeg, y0);
 }
+
+// —— 角色（带骨骼动画；场景里只有一个实例，直接使用原对象，不克隆）——
+export interface CharacterAsset {
+  scene: THREE.Group;
+  animations: THREE.AnimationClip[];
+}
+const characters = new Map<string, CharacterAsset>();
+
+export async function loadCharacter(name: string): Promise<void> {
+  try {
+    const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/kaykit/${name}.glb`);
+    gltf.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh) {
+        const m = o.material as ColorMaterial;
+        m.roughness = Math.max(m.roughness, 0.85);
+        m.metalness = 0;
+        registerMaterial(m);
+      }
+    });
+    characters.set(name, { scene: gltf.scene, animations: gltf.animations });
+  } catch (e) {
+    console.warn(`[models] 角色 ${name} 加载失败，使用程序化守卫`, e);
+  }
+}
+
+export const getCharacter = (name: string): CharacterAsset | null => characters.get(name) ?? null;

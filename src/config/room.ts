@@ -61,39 +61,46 @@ export const ROOM = {
 
   // 资源配置：Lv.1 共 64 点，Lv.2 共 55 点，Lv.3 共 55 点（GDD 第03节）。
   // 数组下标即资源固定 ID（同距排序用）。
+  // 布局按生活场景分区：书桌角（左后）/ 阅读角（左前）/ 餐桌（中央）/ 卧室角（右）。
+  // 尺寸 = KayKit 模型包围盒 × 统一缩放，模型精确填满这个盒子。
+  // 前 16 项是可吞噬资源（下标即固定 ID，顺序不可改）；之后的 prop 是不可吞噬的装饰家具。
   furniture: [
-    // 模型：KayKit（CC0）。尺寸 = 模型包围盒 × 统一缩放，模型会精确填满这个盒子。
-    // —— A 初始区（前左）——
-    { kind: 'toy', cx: 2.2, cz: 6.3, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_A' },
-    { kind: 'toy', cx: 3.9, cz: 6.7, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_B' },
-    { kind: 'book', cx: 1.2, cz: 7.2, w: 0.35, d: 0.16, h: 0.23, model: 'furniture/book_set' },
-    { kind: 'cup', cx: 3.0, cz: 3.0, w: 0.28, d: 0.28, h: 0.28, model: 'restaurant/jar_A_small' },
     // —— 散落的小物件 ——
-    { kind: 'toy', cx: 6.6, cz: 6.9, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_B' },
-    { kind: 'toy', cx: 7.0, cz: 2.6, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_A' },
-    { kind: 'book', cx: 6.6, cz: 4.6, w: 0.16, d: 0.35, h: 0.23, model: 'furniture/book_set', yaw: 90 },
-    { kind: 'cup', cx: 8.0, cz: 1.6, w: 0.28, d: 0.28, h: 0.28, model: 'restaurant/jar_A_small' },
-    // —— 后墙书桌组 ——
+    { kind: 'toy', cx: 2.3, cz: 6.2, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_A', yaw: 25 },
+    { kind: 'toy', cx: 3.3, cz: 6.85, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_B', yaw: -40 },
+    { kind: 'book', cx: 1.75, cz: 5.5, w: 0.35, d: 0.16, h: 0.23, model: 'furniture/book_set', yaw: 15 },
+    { kind: 'cup', cx: 2.8, cz: 1.75, w: 0.28, d: 0.28, h: 0.28, model: 'restaurant/jar_A_small' },
+    { kind: 'toy', cx: 7.75, cz: 7.3, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_B', yaw: 60 },
+    { kind: 'toy', cx: 7.2, cz: 2.75, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_A', yaw: 10 },
+    { kind: 'book', cx: 6.35, cz: 4.45, w: 0.16, d: 0.35, h: 0.23, model: 'furniture/book_set', yaw: 80 },
+    { kind: 'cup', cx: 3.95, cz: 3.6, w: 0.28, d: 0.28, h: 0.28, model: 'restaurant/jar_A_small' },
+    // —— 书桌角 ——
     { kind: 'desk', cx: 2.1, cz: 0.6, w: 1.6, d: 1.07, h: 0.8, model: 'furniture/table_medium_long' },
-    { kind: 'chair', cx: 2.1, cz: 1.55, w: 0.53, d: 0.59, h: 0.88, model: 'furniture/chair_A_wood', yaw: 180 },
-    { kind: 'lamp', cx: 3.5, cz: 0.4, w: 0.6, d: 0.6, h: 1.51, model: 'furniture/lamp_standing' },
-    { kind: 'plant', cx: 0.5, cz: 2.6, w: 0.62, d: 0.59, h: 0.58, model: 'furniture/cactus_medium_A' },
-    // —— B 中央区 ——
+    { kind: 'chair', cx: 2.05, cz: 1.6, w: 0.53, d: 0.59, h: 0.88, model: 'furniture/chair_A_wood', yaw: 168 },
+    { kind: 'lamp', cx: 3.45, cz: 0.42, w: 0.6, d: 0.6, h: 1.51, model: 'furniture/lamp_standing' },
+    { kind: 'plant', cx: 0.5, cz: 0.5, w: 0.62, d: 0.59, h: 0.58, model: 'furniture/cactus_medium_A' },
+    // —— 餐桌 ——
     { kind: 'desk', cx: 5.0, cz: 4.0, w: 1.4, d: 1.4, h: 0.7, model: 'furniture/table_medium' },
-    { kind: 'chair', cx: 5.0, cz: 5.05, w: 0.53, d: 0.59, h: 0.88, model: 'furniture/chair_A_wood', yaw: 180 },
-    // —— C 大资源区 ——
+    { kind: 'chair', cx: 5.15, cz: 5.05, w: 0.53, d: 0.59, h: 0.88, model: 'furniture/chair_A_wood', yaw: 195 },
+    // —— 大件 ——
     { kind: 'wardrobe', cx: 5.6, cz: 0.45, w: 1.63, d: 0.8, h: 1.46, model: 'furniture/cabinet_medium_decorated' },
     { kind: 'bed', cx: 9.0, cz: 5.9, w: 1.38, d: 2.58, h: 0.86, model: 'furniture/bed_single_A' },
+
+    // —— 装饰家具（不可吞噬，可藏身）——
+    { kind: 'prop', cx: 4.85, cz: 2.95, w: 0.53, d: 0.59, h: 0.88, model: 'furniture/chair_A_wood', yaw: 8 },
+    { kind: 'prop', cx: 1.0, cz: 6.4, w: 0.88, d: 0.99, h: 0.67, model: 'furniture/armchair_pillows', yaw: 90 },
+    { kind: 'prop', cx: 7.75, cz: 4.95, w: 0.52, d: 0.55, h: 0.81, model: 'furniture/cabinet_small_decorated' },
   ] as FurnitureDef[],
 
   decor: [
-    { model: 'furniture/rug_rectangle_A', x: 5.0, z: 4.3, scale: 0.95, flattenTo: 0.008 },
-    { model: 'furniture/rug_oval_A', x: 2.7, z: 6.5, scale: 0.65, flattenTo: 0.008 },
-    // 挂画（贴墙，不产生地面投影）
+    { model: 'furniture/rug_rectangle_A', x: 5.0, z: 4.0, scale: 0.95, flattenTo: 0.008 },
+    { model: 'furniture/rug_oval_A', x: 2.6, z: 6.45, scale: 0.62, flattenTo: 0.008 },
+    // 墙面（贴墙，不产生地面投影）
     { model: 'furniture/pictureframe_large_A', x: 2.1, z: 0.06, y: 1.35, scale: 0.6 },
-    { model: 'furniture/pictureframe_medium', x: 0.06, z: 6.2, y: 1.2, scale: 0.6, yaw: 90 },
+    { model: 'furniture/pictureframe_medium', x: 0.06, z: 6.4, y: 1.3, scale: 0.6, yaw: 90 },
+    { model: 'furniture/shelf_B_large_decorated', x: 0.14, z: 2.4, y: 1.45, scale: 0.55, yaw: 90 },
     // 主灯：后墙两盏挂灯（开关控制）
     { model: 'halloween/lantern_hanging', x: 1.0, z: 0.25, y: 1.45, scale: 0.6 },
-    { model: 'halloween/lantern_hanging', x: 4.2, z: 0.25, y: 1.45, scale: 0.6 },
+    { model: 'halloween/lantern_hanging', x: 4.3, z: 0.25, y: 1.45, scale: 0.6 },
   ] as DecorDef[],
 };

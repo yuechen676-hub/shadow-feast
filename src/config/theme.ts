@@ -29,6 +29,8 @@ export interface Theme {
   pupil: string;
   /** 关灯后主角外轮廓 */
   playerHalo: string;
+  /** 墨团表面光泽 */
+  playerSheen: string;
   guardBody: string;
   guardSkin: string;
   torchBody: string;
@@ -81,6 +83,7 @@ export const THEME: Theme = {
   eye: '#FFFFFF',
   pupil: '#1B1726',
   playerHalo: '#B8A9FF',
+  playerSheen: '#6E6390',
   guardBody: '#3D5A80',
   guardSkin: '#F2C9A0',
   torchBody: '#2B2D42',

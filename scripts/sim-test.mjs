@@ -62,6 +62,30 @@ function steer(ctx, tx, tz) {
   ctx.input.ax = l < 0.05 ? { x: 0, y: 0 } : { x: x / l, y: y / l };
 }
 
+const { distanceToPolygon } = await L('/src/core/math.ts');
+const { resolveCollisions } = await L('/src/systems/MovementSystem.ts');
+const { absorbReach } = await L('/src/systems/AbsorptionSystem.ts');
+/** 找到资源投影旁一个可站立、在触及距离内、离玩家最近的点 */
+function standPoint(s, r) {
+  const reach = absorbReach(s) * 0.8;
+  const keep = { ...s.player.pos };
+  let best = null, bestD = Infinity;
+  for (let x = 0.3; x < 9.7; x += 0.15) for (let z = 0.3; z < 7.7; z += 0.15) {
+    if (distanceToPolygon({ x, z }, r.polygon).dist > reach) continue;
+    s.player.pos = { x, z }; resolveCollisions(s);
+    if (Math.hypot(s.player.pos.x - x, s.player.pos.z - z) > 0.01) continue;
+    const d = Math.hypot(x - keep.x, z - keep.z);
+    if (d < bestD) { bestD = d; best = { x, z }; }
+  }
+  s.player.pos = keep;
+  return best;
+}
+/** 沿导航网格走向目标点 */
+function navSteer(ctx, to) {
+  const path = ctx.sim.nav.findPath(ctx.s.player.pos, to);
+  const wp = path[0] ?? to;
+  steer(ctx, wp.x, wp.z);
+}
 const centroid = (poly) => poly.reduce((a, p) => ({ x: a.x + p.x / poly.length, z: a.z + p.z / poly.length }), { x: 0, z: 0 });
 // 守恒量：成长 + 剩余资源 + 被光照消散的量
 const total = (s) => s.player.growth + s.resources.reduce((a, r) => a + r.remaining, 0) + s.stats.lightLost;
@@ -129,10 +153,11 @@ function polyArea(p) {
   const { s, input } = ctx;
   parkGuard(s);
   const e0 = total(s);
-  for (const r of s.resources.filter((r) => r.stageReq === 1)) {
-    for (let i = 0; i < 600 && s.absorb.candidateId !== r.id; i++) {
-      const c = centroid(r.polygon);
-      steer(ctx, c.x, c.z);
+  for (const r of s.resources.filter((r) => r.stageReq === 1 && r.initial > 0)) {
+    for (let i = 0; i < 900 && s.absorb.candidateId !== r.id; i++) {
+      if (i % 30 === 0) r._stand = standPoint(s, r);
+      if (!r._stand) break;
+      navSteer(ctx, r._stand);
       run(ctx, dt, () => parkGuard(s));
     }
     input.ax = { x: 0, y: 0 };
@@ -290,6 +315,20 @@ function polyArea(p) {
   ok(result?.result === 'WON', `final drain wins (${result?.reason ?? 'no result'}, drain ${s.final.drain.toFixed(2)}, guard ${s.guard.mode})`);
 }
 
+// 10b. 装饰家具：不可吞噬，但投影计入阴影、阻挡移动
+{
+  const ctx = newSim();
+  const { s } = ctx;
+  parkGuard(s);
+  const props = s.resources.filter((r) => r.kind === 'prop');
+  const pr = props[0];
+  s.player.pos = centroid(pr.polygon);
+  ctx.sim.prime();
+  run(ctx, 0.2, () => parkGuard(s));
+  ok(props.length > 0 && props.every((r) => r.remaining === 0 && r.solid), `props: ${props.length} non-edible solid pieces`);
+  ok(s.absorb.candidateId !== pr.id && !s.absorb.lockedNearby.includes(pr.id), 'prop shadow is never a target');
+}
+
 // 11. 光照伤害与降级
 {
   const ctx = newSim();
@@ -345,7 +384,7 @@ function polyArea(p) {
     })[0];
     if (s.absorb.activeId === null) {
       if (s.absorb.candidateId !== null) { input.mousePressed = true; input.mouseHeld = true; input.ax = { x: 0, y: 0 }; }
-      else if (tgt) { input.mouseHeld = false; const c = centroid(tgt.polygon); steer(ctx, c.x, c.z); }
+      else if (tgt) { input.mouseHeld = false; if (i % 30 === 0 || !tgt._stand) tgt._stand = standPoint(s, tgt); if (tgt._stand) navSteer(ctx, tgt._stand); }
     }
     result = ctx.sim.step(dt, input);
     input.endStep();

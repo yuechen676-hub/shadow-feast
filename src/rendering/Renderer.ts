@@ -6,7 +6,7 @@ import { LIGHT_ALPHA, THEME } from '../config/theme';
 import { ROOM } from '../config/room';
 import { BASE_RESOURCE_COUNT, type GameState, type ResourceState } from '../core/GameState';
 import { allMaterials, buildFurniture, mat, type ColorMaterial } from './furniture';
-import { placeModel } from './models';
+import { getCharacter, placeModel } from './models';
 import { GuardView, PlayerView, PolyMesh, styleShadow, type ShadowMode } from './views';
 
 /** 关灯：所有材质按主题乘数压暗偏冷 */
@@ -36,7 +36,7 @@ export class Renderer {
   private readonly viewCone: PolyMesh;
   private readonly flashCone: PolyMesh;
   private readonly player = new PlayerView();
-  private readonly guard = new GuardView();
+  private readonly guard = new GuardView(getCharacter('characters/Knight'));
   private readonly reachRing: THREE.Mesh;
   /** 主灯（纸灯笼）的室内补光，随开关灯淡入淡出 */
   private readonly mainLight = new THREE.PointLight(L.main, 0, 9, 1.6);
@@ -293,8 +293,8 @@ export class Renderer {
     this.flashCone.fillMat.opacity = LIGHT_ALPHA.flashlight;
     this.flashCone.setOutline(true, THEME.light, 0.7);
 
-    this.player.update(s.player, t, a.activeId !== null || a.guardActive, this.dark, s.invulnerable > 0);
-    this.guard.update(g, t, a.guardActive);
+    this.player.update(s.player, t, a.activeId !== null || a.guardActive, this.dark, s.invulnerable > 0, frameDt);
+    this.guard.update(g, t, a.guardActive, frameDt);
 
     this.reachRing.visible = this.showReach;
     this.reachRing.position.x = s.player.pos.x;

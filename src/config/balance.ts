@@ -13,7 +13,9 @@ export type ResourceKind =
   | 'desk'
   | 'bed'
   | 'wardrobe'
-  | 'fragment';
+  | 'fragment'
+  /** 装饰家具：不可吞噬（能量 0），但会投影、可藏身、阻挡移动 */
+  | 'prop';
 
 export interface ResourceType {
   name: string;
@@ -40,6 +42,8 @@ export const RESOURCE_TYPES: Record<ResourceKind, ResourceType> = {
   wardrobe: { name: '柜子', energy: 30, time: 12, stage: 3, solid: true },
   // 被捕掉落的可回收碎片：能量与速率在生成时决定
   fragment: { name: '暗影碎片', energy: 0, time: 1, stage: 1, solid: false },
+  // 装饰家具：投影从一开始就是“吃完”的灰色，玩家一看就知道吃不了
+  prop: { name: '家具', energy: 0, time: 1, stage: 1, solid: true },
 };
 
 export interface StageDef {
