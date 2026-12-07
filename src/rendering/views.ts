@@ -291,12 +291,18 @@ function buildTorch(lensMat: THREE.MeshBasicMaterial): THREE.Group {
   return torch;
 }
 
-/** 骑士模型上要隐藏的武器（换成手电） */
-const KNIGHT_HIDDEN = ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Round_Shield', 'Spike_Shield', '1H_Sword', '2H_Sword'];
+/** 守卫角色：KayKit 法师。保留法杖作为光源，其余手持物隐藏 */
+export const GUARD_CHARACTER = {
+  file: 'characters/Mage',
+  hidden: ['Spellbook', 'Spellbook_open', '1H_Wand'],
+  /** 发光的手持物：光从它的顶端射出 */
+  lightProp: '2H_Staff',
+  idle: '2H_Melee_Idle',
+} as const;
 
 /**
- * 守卫：KayKit 骑士（CC0，带动画）；模型缺失时回退为胶囊体。
- * 动画按速度在待机 / 走路 / 跑步间切换，被吞噬时挣扎。
+ * 守卫：KayKit 法师（CC0，带动画），举着法杖巡视自己的卧室；模型缺失时回退为胶囊体 + 手电。
+ * 关灯后杖顶宝珠发光（视野里的光锥就是它照出的光）。动画按速度在待机 / 走路 / 跑步间切换，被吞噬时挣扎。
  */
 export class GuardView {
   readonly group = new THREE.Group();
@@ -305,14 +311,16 @@ export class GuardView {
   private mixer: THREE.AnimationMixer | null = null;
   private readonly actions = new Map<string, THREE.AnimationAction>();
   private current = '';
+  /** 杖顶光晕与点光源 */
+  private glow: THREE.Mesh | null = null;
+  private staffLight: THREE.PointLight | null = null;
 
   constructor(character: { scene: THREE.Group; animations: THREE.AnimationClip[] } | null) {
     this.torchLens = new THREE.MeshBasicMaterial({ color: THEME.torchOff });
-    const torch = buildTorch(this.torchLens);
 
     if (character) {
       const model = character.scene;
-      for (const n of KNIGHT_HIDDEN) {
+      for (const n of GUARD_CHARACTER.hidden) {
         const o = model.getObjectByName(n);
         if (o) o.visible = false;
       }
@@ -326,21 +334,29 @@ export class GuardView {
       this.body = wrap;
       this.group.add(wrap);
 
-      // 手电挂在右手挂点；挂点继承了模型缩放，所以手电反向缩放
-      const slot = model.getObjectByName('handslot.r');
-      if (slot) {
-        torch.scale.setScalar(1 / k);
-        torch.rotation.set(-Math.PI / 2, 0, 0);
-        slot.add(torch);
-      } else {
-        torch.position.set(0.3, 0.7, 0.15);
-        this.group.add(torch);
+      // 杖顶光晕：放在法杖几何体最高点
+      const staff = model.getObjectByName(GUARD_CHARACTER.lightProp) as THREE.Mesh | undefined;
+      if (staff?.geometry) {
+        staff.geometry.computeBoundingBox();
+        const bb = staff.geometry.boundingBox!;
+        const tip = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2);
+        const orb = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+        const glowMat = new THREE.MeshBasicMaterial({ color: THEME.light, transparent: true, opacity: 0.85, depthWrite: false });
+        this.glow = new THREE.Mesh(new THREE.SphereGeometry(orb * 1.1, 16, 12), glowMat);
+        // 杖顶的小点光源：关灯后照亮法师周围一圈
+        const staffLight = new THREE.PointLight(THEME.light, 0, 0, 1.4);
+        this.glow.add(staffLight);
+        this.staffLight = staffLight;
+        this.glow.position.copy(tip).add(new THREE.Vector3(0, -orb * 0.45, 0));
+        this.glow.visible = false;
+        staff.add(this.glow);
       }
 
       this.mixer = new THREE.AnimationMixer(model);
       for (const clip of character.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
-      this.play('Idle');
+      this.play(GUARD_CHARACTER.idle);
     } else {
+      const torch = buildTorch(this.torchLens);
       const h = BALANCE.guard.height;
       const r = BALANCE.guard.radius * 0.8;
       const capsule = new THREE.Mesh(new THREE.CapsuleGeometry(r, h - r * 2 - 0.3, 4, 10), mat(THEME.guardBody));
@@ -367,12 +383,20 @@ export class GuardView {
     this.group.position.set(g.pos.x, 0, g.pos.z);
     this.group.rotation.y = Math.atan2(g.facing.x, g.facing.z);
     this.torchLens.color.set(g.flashlightOn ? THEME.light : THEME.torchOff);
+    if (this.glow) {
+      this.glow.visible = g.flashlightOn;
+      this.glow.scale.setScalar(1 + 0.12 * Math.sin(t * 6));
+    }
+    if (this.staffLight) {
+      this.staffLight.intensity = g.flashlightOn ? 2.2 + 0.3 * Math.sin(t * 6) : 0;
+      this.staffLight.distance = 2.6;
+    }
 
     if (this.mixer) {
       if (drained) this.play('Hit_B', 0.1);
       else if (g.speed > 1.6) this.play('Running_A');
       else if (g.speed > 0.05) this.play('Walking_A');
-      else this.play('Idle');
+      else this.play(GUARD_CHARACTER.idle);
       const a = this.actions.get(this.current);
       if (a) a.timeScale = this.current === 'Walking_A' ? Math.max(0.6, g.speed / 1.2) : this.current === 'Running_A' ? Math.max(0.8, g.speed / 2.4) : 1;
       this.mixer.update(dt);

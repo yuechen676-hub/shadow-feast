@@ -108,7 +108,7 @@ export class Hud {
     const dark = !s.lightsOn;
     e.expo.style.width = `${s.exposure}%`;
     e.expo.classList.toggle('alert', s.exposure >= BALANCE.exposure.alert);
-    e.expoLabel.textContent = dark ? '黑暗 · 避开手电！' : '警觉';
+    e.expoLabel.textContent = dark ? '黑暗 · 避开法杖的光！' : '警觉';
     e.expo.parentElement!.style.visibility = dark ? 'hidden' : 'visible';
     if (s.final.active) e.light.textContent = '永夜';
     else if (dark) e.light.textContent = `关灯 ${s.darkTimer.toFixed(1)}s`;
@@ -128,8 +128,8 @@ export class Hud {
     if (s.phase !== 'PLAYING') return '';
     const a = s.absorb;
     const p = s.player;
-    if (a.guardActive) return `吞噬守卫！${s.final.drain.toFixed(1)} / ${BALANCE.final.drainTime}s · 别被手电照到`;
-    if (s.final.active && p.stage < 3) return '被抓后变小了：先吃回暗影碎片，回到 Lv.3 才能吞噬守卫';
+    if (a.guardActive) return `吞噬法师！${s.final.drain.toFixed(1)} / ${BALANCE.final.drainTime}s · 别被法杖的光照到`;
+    if (s.final.active && p.stage < 3) return '被抓后变小了：先吃回暗影碎片，回到 Lv.3 才能吞噬法师';
     if (a.activeId !== null) {
       const r = s.resources[a.activeId];
       return `吸收中：${r.name}  ${Math.ceil(r.remaining)}/${Math.round(r.initial)} · 松开停止`;
@@ -138,19 +138,19 @@ export class Hud {
       if (p.stage < BALANCE.lightSwitch.requiredStage) return '开关：需要 Lv.2 才能关灯';
       if (!s.lightsOn) return '按 E 提前开灯';
       if (s.switchCooldown > 0) return `开关冷却中（${Math.ceil(s.switchCooldown)}s）`;
-      return `按 E 关灯 ${BALANCE.lightsOff.duration} 秒：无视大小吞噬，但守卫会拿手电高速搜捕`;
+      return `按 E 关灯 ${BALANCE.lightsOff.duration} 秒：无视大小吞噬，但法师会举着法杖高速搜捕`;
     }
     if (a.inPatch) return '站在阳光里：无法吸收，掉血很快，而且很显眼！';
-    if (a.guardCandidate) return '按住左键吞噬守卫的影子！';
+    if (a.guardCandidate) return '按住左键吞噬法师的影子！';
     if (a.candidateId !== null) return `按住鼠标左键吸收「${s.resources[a.candidateId].name}」的影子`;
     if (a.lockedNearby.length > 0) {
       const r = s.resources[a.lockedNearby[0]];
       return `「${r.name}」的影子太大了：需要 Lv.${r.stageReq}，或者关灯`;
     }
-    if (s.final.active) return s.final.drain > 0 ? `吞噬进度 ${s.final.drain.toFixed(1)}s 正在回落，快回去！` : '永夜：绕到守卫背后，吞掉它的影子';
-    if (!s.lightsOn) return '黑暗中：躲开手电，抢吃大件！';
+    if (s.final.active) return s.final.drain > 0 ? `吞噬进度 ${s.final.drain.toFixed(1)}s 正在回落，快回去！` : '永夜：绕到法师背后，吞掉他的影子';
+    if (!s.lightsOn) return '黑暗中：躲开法杖的光，抢吃大件！';
     if (p.lightDamage > 0) return '你在亮处，正在慢慢消散：躲进影子里！';
-    return 'WASD / 方向键移动 · 靠近家具的影子 · 避开阳光和守卫视线';
+    return 'WASD / 方向键移动 · 靠近家具的影子 · 避开阳光和法师视线';
   }
 
   private showOverlay(s: GameState): void {
@@ -168,9 +168,9 @@ export class Hud {
       case 'READY':
         return set(
           '吞影 Shadow Feast',
-          `你是一团弱小的影子。吞噬家具的投影，长大，然后吞噬追捕你的守卫。<br>
-           光会让你消散：站在亮处会慢慢掉成长值，阳光和手电掉得更快，掉到阈值以下就会降级。<br>
-           到 Lv.2 后可以关灯——黑暗中什么都能吃，但守卫会拿着手电搜捕。<br><br>
+          `法师的魔法实验出了岔子，在卧室里诞生了一团奇怪的影子——就是你。<br>吞噬家具的投影，长大，然后吞噬追捕你的法师。<br>
+           光会让你消散：站在亮处会慢慢掉成长值，阳光和法杖的光掉得更快，掉到阈值以下就会降级。<br>
+           到 Lv.2 后可以关灯——黑暗中什么都能吃，但法师会举着法杖搜捕。<br><br>
            <kbd>WASD</kbd> 移动 · 按住 <kbd>左键</kbd> 吸收 · <kbd>E</kbd> 开关灯 · <kbd>Esc</kbd> 暂停`,
           '开始',
         );

@@ -12,7 +12,7 @@ import { Input } from './Input';
 import { clamp } from './math';
 import { Simulation } from './Simulation';
 
-const GUARD_ICON: Record<string, string> = { Alert: '!', Chase: '!!', Search: '?', Hunt: '🔦' };
+const GUARD_ICON: Record<string, string> = { Alert: '!', Chase: '!!', Search: '?', Hunt: '✨' };
 
 export class Game {
   readonly bus = new EventBus();
@@ -55,7 +55,7 @@ export class Game {
       else this.hud.toast(`降级… Lv.${from} → Lv.${to}`, 'down');
     });
     this.bus.on('captured', ({ loss }) => this.hud.toast(`被抓住了！-${Math.round(loss)}（碎片留在原地）`, 'down'));
-    this.bus.on('finalStarted', () => this.hud.toast('永夜降临：吞掉守卫的影子！', 'up'));
+    this.bus.on('finalStarted', () => this.hud.toast('永夜降临：吞掉法师的影子！', 'up'));
   }
 
   private bindKeys(): void {
@@ -89,7 +89,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => document.hidden && autoPause());
   }
 
-  /** 开发用 URL 参数：?autostart&sun=0.7&growth=40&dark&polys&reach */
+  /** 开发用 URL 参数：?autostart&sun=0.7&growth=40&dark[=秒]&px=&pz=&polys&reach */
   private applyDevParams(): void {
     const q = new URLSearchParams(location.search);
     const s = this.state;
@@ -101,8 +101,9 @@ export class Game {
     this.sim.prime();
     if (q.has('autostart')) this.setPhase('PLAYING');
     if (q.has('dark')) {
+      // ?dark 或 ?dark=秒数（调试用，便于截图）
       s.lightsOn = false;
-      s.darkTimer = BALANCE.lightsOff.duration;
+      s.darkTimer = Number(q.get('dark')) || BALANCE.lightsOff.duration;
     }
   }
 

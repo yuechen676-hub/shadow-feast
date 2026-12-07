@@ -57,8 +57,8 @@ export interface StageDef {
 
 export const STAGES: Record<Stage, StageDef> = {
   1: { name: '微影', threshold: 0, speed: 1.0, range: 1.0, next: 'Lv.2（30）：可以关灯，黑暗中无视大小吞噬' },
-  2: { name: '游影', threshold: 30, speed: 0.9, range: 1.5, next: 'Lv.3（100）：开灯也能吞噬大件，反击守卫' },
-  3: { name: '巨影', threshold: 100, speed: 0.8, range: 2.0, next: '房间陷入永夜：从背后吞掉守卫的影子！' },
+  2: { name: '游影', threshold: 30, speed: 0.9, range: 1.5, next: 'Lv.3（100）：开灯也能吞噬大件，反击法师' },
+  3: { name: '巨影', threshold: 100, speed: 0.8, range: 2.0, next: '房间陷入永夜：从背后吞掉法师的影子！' },
 };
 
 /** 成长值 → 体型倍率（连续插值） */

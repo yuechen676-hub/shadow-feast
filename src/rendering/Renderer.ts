@@ -7,7 +7,7 @@ import { ROOM } from '../config/room';
 import { BASE_RESOURCE_COUNT, type GameState, type ResourceState } from '../core/GameState';
 import { allMaterials, buildFurniture, mat, type ColorMaterial } from './furniture';
 import { getCharacter, placeModel } from './models';
-import { GuardView, PlayerView, PolyMesh, styleShadow, type ShadowMode } from './views';
+import { GUARD_CHARACTER, GuardView, PlayerView, PolyMesh, styleShadow, type ShadowMode } from './views';
 
 /** 关灯：所有材质按主题乘数压暗偏冷 */
 const DIM = new THREE.Color(...THEME.nightTint);
@@ -36,7 +36,7 @@ export class Renderer {
   private readonly viewCone: PolyMesh;
   private readonly flashCone: PolyMesh;
   private readonly player = new PlayerView();
-  private readonly guard = new GuardView(getCharacter('characters/Knight'));
+  private readonly guard = new GuardView(getCharacter(GUARD_CHARACTER.file));
   private readonly reachRing: THREE.Mesh;
   /** 主灯（纸灯笼）的室内补光，随开关灯淡入淡出 */
   private readonly mainLight = new THREE.PointLight(L.main, 0, 9, 1.6);

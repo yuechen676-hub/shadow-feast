@@ -79,9 +79,9 @@ export class Simulation {
     updateGrowth(s, this.bus);
     resolveCollisions(s);
 
-    if (s.final.drain >= BALANCE.final.drainTime) return { result: 'WON', reason: '守卫的影子被吞噬了' };
+    if (s.final.drain >= BALANCE.final.drainTime) return { result: 'WON', reason: '法师的影子被吞噬了' };
     if (s.player.growth <= 0) return { result: 'LOST', reason: '成长值归零，影子消散了' };
-    if (s.final.active && s.final.timer <= 0) return { result: 'LOST', reason: '天亮了，守卫的影子逃走了' };
+    if (s.final.active && s.final.timer <= 0) return { result: 'LOST', reason: '天亮了，法师醒过神来，把你封印了' };
     if (!s.final.active && s.clock >= BALANCE.timeLimit) return { result: 'LOST', reason: '时间耗尽，天亮了' };
     return null;
   }
