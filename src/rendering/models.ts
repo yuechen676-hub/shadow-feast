@@ -1,5 +1,5 @@
 // 外部模型：KayKit（Kay Lousberg，CC0，www.kaylousberg.com）的 Furniture / Restaurant / Halloween Bits。
-// 模型名形如 'furniture/bed_single_A'，对应 public/models/kaykit/<名>.gltf。保留原贴图材质。
+// 模型名形如 'furniture/bed_single_A'（→ .gltf）或 'dungeon/bottle_A_green.glb'。保留原贴图材质。
 // 模型被精确缩放进逻辑包围盒：画面上的实物与投影计算用的盒子一致。
 // 加载失败（例如直接用 file:// 打开）时回退到程序化几何体。
 
@@ -15,7 +15,9 @@ export async function loadModels(names: string[]): Promise<void> {
   await Promise.all(
     names.map(async (n) => {
       try {
-        const gltf = await loader.loadAsync(`${base}models/kaykit/${n}.gltf`);
+        // 模型名可带扩展名（地牢包是 .glb），默认 .gltf
+        const file = /\.(glb|gltf)$/.test(n) ? n : `${n}.gltf`;
+        const gltf = await loader.loadAsync(`${base}models/kaykit/${file}`);
         gltf.scene.traverse((o) => {
           if (o instanceof THREE.Mesh) {
             const m = o.material as ColorMaterial;

@@ -61,12 +61,13 @@ export interface Theme {
 }
 
 export const THEME: Theme = {
-  background: '#2E2A33',
+  background: '#221E2E',
   nightBackground: '#17151F',
-  wall: '#F3E6D4',
-  floor: '#D9B28A',
-  trim: '#A9714B',
-  door: '#8E5B3E',
+  // 法师卧室：偏紫的墙面，地板保持较亮的木色，保证影子对比度
+  wall: '#8A7FB0',
+  floor: '#CFA67C',
+  trim: '#4E4370',
+  door: '#6B4A35',
   doorKnob: '#F2C14E',
   switchPlate: '#FFF7EC',
   switchKnob: '#E38B5B',

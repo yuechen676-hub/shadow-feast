@@ -28,8 +28,8 @@ export interface FurnitureDef {
 export interface DecorDef {
   /** 外部模型名；与 procedural 二选一 */
   model?: string;
-  /** 程序化装饰 */
-  procedural?: 'lantern';
+  /** 程序化装饰：lantern 纸灯笼；wizardHat 从法师模型复制的巫师帽 */
+  procedural?: 'lantern' | 'wizardHat';
   x: number;
   z: number;
   /** 底面高度 */
@@ -74,11 +74,11 @@ export const ROOM = {
     { kind: 'toy', cx: 2.3, cz: 6.2, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_A', yaw: 25 },
     { kind: 'toy', cx: 3.3, cz: 6.85, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_B', yaw: -40 },
     { kind: 'book', cx: 1.75, cz: 5.5, w: 0.13, d: 0.19, h: 0.26, model: 'adventurers/spellbook_closed', yaw: 15 },
-    { kind: 'cup', cx: 2.8, cz: 1.75, w: 0.28, d: 0.28, h: 0.28, model: 'restaurant/jar_B_small' },
+    { kind: 'cup', cx: 2.8, cz: 1.75, w: 0.2, d: 0.2, h: 0.48, model: 'dungeon/bottle_A_labeled_green.glb' },
     { kind: 'toy', cx: 7.75, cz: 7.3, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_B', yaw: 60 },
     { kind: 'toy', cx: 7.2, cz: 2.75, w: 0.39, d: 0.3, h: 0.12, model: 'furniture/pillow_A', yaw: 10 },
     { kind: 'book', cx: 6.35, cz: 4.45, w: 0.16, d: 0.35, h: 0.23, model: 'furniture/book_set', yaw: 80 },
-    { kind: 'cup', cx: 3.95, cz: 3.6, w: 0.28, d: 0.28, h: 0.28, model: 'restaurant/jar_C_small' },
+    { kind: 'cup', cx: 3.95, cz: 3.6, w: 0.26, d: 0.26, h: 0.42, model: 'dungeon/bottle_B_green.glb' },
     // —— 书桌角 ——
     { kind: 'desk', cx: 2.1, cz: 0.6, w: 1.6, d: 1.07, h: 0.8, model: 'furniture/table_medium_long' },
     { kind: 'chair', cx: 2.05, cz: 1.6, w: 0.53, d: 0.59, h: 0.88, model: 'furniture/chair_A_wood', yaw: 168 },
@@ -98,6 +98,8 @@ export const ROOM = {
     // 法师卧室：窗前的炼药锅、床尾的三联蜡烛
     { kind: 'prop', cx: 8.3, cz: 2.2, w: 1.0, d: 0.6, h: 0.38, model: 'restaurant/pot_large' },
     { kind: 'prop', cx: 6.9, cz: 7.55, w: 0.23, d: 0.18, h: 0.39, model: 'halloween/candle_triple' },
+    // 床尾的法师木箱
+    { kind: 'prop', cx: 9.0, cz: 7.6, w: 0.68, d: 0.59, h: 0.45, model: 'dungeon/trunk_large_A.glb' },
   ] as FurnitureDef[],
 
   decor: [
@@ -110,16 +112,24 @@ export const ROOM = {
     // 法师卧室：施法桌（魔法书平躺、蜡烛、药水瓶）
     { model: 'adventurers/spellbook_open', x: 1.8, z: 0.55, y: 0.8, scale: 0.55, tilt: -90 },
     { model: 'halloween/candle', x: 2.65, z: 0.35, y: 0.8, scale: 0.45 },
-    { model: 'restaurant/jar_D_medium', x: 1.35, z: 0.3, y: 0.8, scale: 0.4 },
+    { model: 'dungeon/bottle_C_brown.glb', x: 1.35, z: 0.3, y: 0.8, scale: 0.35 },
     // 中央桌：融化的蜡烛、一杯饮料
     { model: 'halloween/candle_melted', x: 5.3, z: 3.75, y: 0.7, scale: 0.55 },
     { model: 'adventurers/mug_full', x: 4.7, z: 4.2, y: 0.7, scale: 0.5 },
     { model: 'adventurers/spellbook_closed', x: 4.75, z: 3.7, y: 0.7, scale: 0.5, yaw: 30, tilt: -90 },
     // 柜子上方的药水架
     { model: 'furniture/shelf_A_big', x: 5.6, z: 0.13, y: 1.72, scale: 0.6 },
-    { model: 'restaurant/jar_B_medium', x: 5.25, z: 0.16, y: 1.76, scale: 0.6 },
-    { model: 'restaurant/jar_D_medium', x: 5.95, z: 0.16, y: 1.76, scale: 0.6 },
+    { model: 'dungeon/bottle_A_green.glb', x: 5.2, z: 0.16, y: 1.76, scale: 0.45 },
+    { model: 'dungeon/bottle_A_labeled_green.glb', x: 5.95, z: 0.16, y: 1.76, scale: 0.45 },
     { model: 'halloween/candle', x: 5.6, z: 0.16, y: 1.76, scale: 0.4 },
+    // 法师丢在床上的备用巫师帽
+    { procedural: 'wizardHat', x: 9.05, z: 6.35, y: 0.42, scale: 0.78, yaw: -30 },
+    // 纹章旗帜、蜡烛墙架、钥匙串
+    { model: 'dungeon/banner_patternA_blue.glb', x: 3.25, z: 0.09, y: 0.95, scale: 0.45 },
+    { model: 'dungeon/banner_thin_blue.glb', x: 0.09, z: 3.45, y: 0.95, scale: 0.45, yaw: 90 },
+    { model: 'dungeon/banner_thin_blue.glb', x: 0.09, z: 7.4, y: 0.95, scale: 0.45, yaw: 90 },
+    { model: 'dungeon/shelf_small_candles.glb', x: 9.5, z: 0.13, y: 1.7, scale: 0.5 },
+    { model: 'dungeon/keyring_hanging.glb', x: 0.09, z: 5.5, y: 1.05, scale: 0.4, yaw: 90 },
     // 主灯：后墙两盏挂灯（开关控制）
     { model: 'halloween/lantern_hanging', x: 1.0, z: 0.25, y: 1.45, scale: 0.6 },
     { model: 'halloween/lantern_hanging', x: 4.3, z: 0.25, y: 1.45, scale: 0.6 },

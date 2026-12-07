@@ -121,6 +121,11 @@ export class Renderer {
         this.scene.add(this.buildLantern(d.x, d.y ?? 1.5, d.z));
         continue;
       }
+      if (d.procedural === 'wizardHat') {
+        const hat = this.buildWizardHat(d.x, d.y ?? 0, d.z, d.scale, d.yaw ?? 0);
+        if (hat) this.scene.add(hat);
+        continue;
+      }
       if (!d.model) continue;
       const m = placeModel(d.model, d.x, d.z, d.scale, d.yaw ?? 0, d.y ?? 0, d.flattenTo, d.tilt ?? 0);
       if (m) this.scene.add(m);
@@ -128,6 +133,26 @@ export class Renderer {
     // 主灯的室内补光：放在房间上方中央
     this.mainLight.position.set(ROOM.width / 2, 2.4, ROOM.depth / 2);
     this.scene.add(this.mainLight);
+  }
+
+  /** 从法师模型里复制一顶巫师帽（静态网格），宽度 = scale */
+  private buildWizardHat(x: number, y: number, z: number, width: number, yawDeg: number): THREE.Object3D | null {
+    const src = getCharacter(GUARD_CHARACTER.file)?.scene.getObjectByName('Mage_Hat');
+    if (!(src instanceof THREE.Mesh)) return null;
+    const hat = new THREE.Mesh(src.geometry, src.material);
+    const inner = new THREE.Group();
+    inner.add(hat);
+    inner.rotation.set(THREE.MathUtils.degToRad(-12), THREE.MathUtils.degToRad(yawDeg), THREE.MathUtils.degToRad(8), 'YXZ');
+    const wrap = new THREE.Group();
+    wrap.add(inner);
+    wrap.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(wrap);
+    const size = bb.getSize(new THREE.Vector3());
+    const k = width / Math.max(size.x, size.z);
+    wrap.scale.setScalar(k);
+    const c = bb.getCenter(new THREE.Vector3());
+    wrap.position.set(x - c.x * k, y - bb.min.y * k, z - c.z * k);
+    return wrap;
   }
 
   /** 挂墙纸灯笼：墨色挂架 + 发光纸罩（开灯是光，关灯熄灭成纸） */
