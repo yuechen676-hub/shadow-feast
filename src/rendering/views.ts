@@ -2,8 +2,8 @@
 
 import * as THREE from 'three';
 import { BALANCE } from '../config/balance';
-import { PALETTE } from '../config/palette';
-import { INK, INK_PALETTE } from '../config/style';
+import { INK } from '../config/style';
+import { THEME } from '../config/theme';
 import type { GuardState, PlayerState, ResourceState } from '../core/GameState';
 import type { Vec2 } from '../core/math';
 
@@ -31,7 +31,7 @@ export class PolyMesh {
     this.geo.setAttribute('position', this.pos);
     this.geo.setIndex(new THREE.BufferAttribute(idx, 1));
     this.fillMat = new THREE.MeshBasicMaterial({
-      color: PALETTE.shadow,
+      color: THEME.shadow,
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
@@ -42,7 +42,7 @@ export class PolyMesh {
 
     this.lineGeo = new THREE.BufferGeometry();
     this.lineGeo.setAttribute('position', this.pos);
-    this.lineMat = new THREE.LineBasicMaterial({ color: PALETTE.targetOutline, transparent: true, depthWrite: false });
+    this.lineMat = new THREE.LineBasicMaterial({ color: THEME.target, transparent: true, depthWrite: false });
     this.outline = new THREE.LineLoop(this.lineGeo, this.lineMat);
     this.outline.renderOrder = (opts.renderOrder ?? 1) + 1;
     this.outline.visible = false;
@@ -83,20 +83,20 @@ export function styleShadow(v: PolyMesh, r: ResourceState, mode: ShadowMode, t: 
   const ratio = r.initial > 0 ? r.remaining / r.initial : 0;
   if (r.kind === 'fragment' && r.remaining <= 0) return v.hide();
   if (mode === 'depleted') {
-    v.fillMat.color.set(PALETTE.shadowDepleted);
+    v.fillMat.color.set(THEME.shadowDepleted);
     v.fillMat.opacity = 0.22 * (1 - dark * 0.5);
   } else {
-    v.fillMat.color.set(r.kind === 'fragment' ? PALETTE.fragment : INK ? INK_PALETTE.shadow : PALETTE.shadow);
+    v.fillMat.color.set(r.kind === 'fragment' ? THEME.fragment : THEME.shadow);
     const pulse = mode === 'active' ? 0.08 * Math.sin(t * 14) : 0;
     v.fillMat.opacity = 0.28 + 0.32 * ratio + pulse + (r.kind === 'fragment' ? 0.2 : 0);
   }
-  if (mode === 'active') v.setOutline(true, PALETTE.targetOutline, 1);
-  else if (mode === 'target') v.setOutline(true, PALETTE.targetOutline, 0.55 + 0.35 * Math.sin(t * 5));
-  else if (mode === 'locked') v.setOutline(true, PALETTE.lockedOutline, 0.45);
-  else if (r.kind === 'fragment') v.setOutline(true, PALETTE.fragmentOutline, 0.5 + 0.3 * Math.sin(t * 3));
-  else if (debugOutline && mode !== 'depleted') v.setOutline(true, PALETTE.debug, 0.8);
+  if (mode === 'active') v.setOutline(true, THEME.target, 1);
+  else if (mode === 'target') v.setOutline(true, THEME.target, 0.55 + 0.35 * Math.sin(t * 5));
+  else if (mode === 'locked') v.setOutline(true, THEME.locked, 0.45);
+  else if (r.kind === 'fragment') v.setOutline(true, THEME.fragmentMark, 0.5 + 0.3 * Math.sin(t * 3));
+  else if (debugOutline && mode !== 'depleted') v.setOutline(true, THEME.debug, 0.8);
   // 黑暗中暗色影子与地板对比不足：给可吃的影子加淡轮廓（可读性不只依赖颜色）
-  else v.setOutline(mode === 'idle' && dark > 0.05, PALETTE.fragmentOutline, 0.4 * dark);
+  else v.setOutline(mode === 'idle' && dark > 0.05, THEME.playerHalo, 0.4 * dark);
 }
 
 /** 贴地墨团 + 两只浅色眼睛，边缘随时间蠕动 */
@@ -114,7 +114,7 @@ export class PlayerView {
     this.bodyGeo = new THREE.CircleGeometry(1, 48);
     const p = this.bodyGeo.getAttribute('position');
     for (let i = 0; i < p.count; i++) this.baseAngles.push(Math.atan2(p.getY(i), p.getX(i)));
-    this.bodyMat = new THREE.MeshBasicMaterial({ color: PALETTE.on.player });
+    this.bodyMat = new THREE.MeshBasicMaterial({ color: THEME.player });
     const body = new THREE.Mesh(this.bodyGeo, this.bodyMat);
     body.rotation.x = -Math.PI / 2;
     body.position.y = 0.05;
@@ -123,7 +123,7 @@ export class PlayerView {
     this.bodyMat.userData.outlineParameters = { visible: false };
 
     // 暗处可读性：淡色外轮廓
-    this.haloMat = new THREE.MeshBasicMaterial({ color: '#8f88b8', transparent: true, opacity: 0, depthWrite: false });
+    this.haloMat = new THREE.MeshBasicMaterial({ color: THEME.playerHalo, transparent: true, opacity: 0, depthWrite: false });
     this.halo = new THREE.Mesh(this.bodyGeo, this.haloMat);
     this.halo.rotation.x = -Math.PI / 2;
     this.halo.position.y = 0.045;
@@ -132,8 +132,8 @@ export class PlayerView {
     this.group.add(this.halo, body);
 
     const eyeGeo = new THREE.SphereGeometry(1, 12, 8);
-    const eyeMat = new THREE.MeshBasicMaterial({ color: '#EDE8F4' });
-    const pupilMat = new THREE.MeshBasicMaterial({ color: '#131219' });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: THEME.eye });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: THEME.pupil });
     pupilMat.userData.outlineParameters = { visible: false };
     for (let i = 0; i < 2; i++) {
       const e = new THREE.Mesh(eyeGeo, eyeMat);
@@ -160,11 +160,11 @@ export class PlayerView {
       pos.setXY(i, Math.cos(a) * k * r, Math.sin(a) * k * r);
     }
     pos.needsUpdate = true;
-    // 被光照：红色外圈闪烁，身体边缘“蒸发”抖动
+    // 被光照：朱砂外圈闪烁，身体边缘“蒸发”抖动
     this.halo.scale.setScalar(hurt ? 1.2 + 0.05 * Math.sin(t * 20) : 1.12);
-    this.haloMat.color.set(hurt ? PALETTE.danger : '#8f88b8');
+    this.haloMat.color.set(hurt ? THEME.danger : THEME.playerHalo);
     this.haloMat.opacity = hurt ? 0.45 + 0.25 * Math.sin(t * 12) : 0.55 * dark;
-    this.bodyMat.color.set(PALETTE.on.player).lerp(new THREE.Color(PALETTE.off.player), dark);
+    this.bodyMat.color.set(THEME.player).lerp(new THREE.Color(THEME.playerNight), dark);
 
     const f = p.facing;
     const side = { x: -f.z, z: f.x };
@@ -182,7 +182,7 @@ export class PlayerView {
   }
 }
 
-/** 胶囊身体 + 球头 + 手电 */
+/** 胶囊身体 + 球头 + 手电。墨水剪纸风格下是纯墨剪影，只有手电是亮的 */
 export class GuardView {
   readonly group = new THREE.Group();
   private readonly torchLens: THREE.MeshBasicMaterial;
@@ -191,12 +191,15 @@ export class GuardView {
   constructor() {
     const h = BALANCE.guard.height;
     const r = BALANCE.guard.radius * 0.8;
-    const bodyMat = new THREE.MeshStandardMaterial({ color: '#4f5d7a', roughness: 1, flatShading: true });
+    // 剪影：无明暗的纯色（墨水风格）；经典风格保留体积感
+    const solid = (color: string): THREE.Material =>
+      INK ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true });
+    const bodyMat = solid(THEME.guardBody);
     this.body = new THREE.Mesh(new THREE.CapsuleGeometry(r, h - r * 2 - 0.3, 4, 10), bodyMat);
     this.body.position.y = (h - 0.3) / 2 + 0.02;
     const head = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.16, 1),
-      new THREE.MeshStandardMaterial({ color: '#e3c4a0', roughness: 1, flatShading: true }),
+      solid(THEME.guardSkin),
     );
     head.position.y = h - 0.15;
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 10), bodyMat);
@@ -205,9 +208,9 @@ export class GuardView {
     visor.position.set(0, h - 0.07, 0.17);
 
     const torch = new THREE.Group();
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), new THREE.MeshStandardMaterial({ color: '#2b2b33' }));
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8), solid(THEME.torchBody));
     handle.rotation.x = Math.PI / 2;
-    this.torchLens = new THREE.MeshBasicMaterial({ color: '#555' });
+    this.torchLens = new THREE.MeshBasicMaterial({ color: THEME.torchOff });
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), this.torchLens);
     lens.rotation.x = Math.PI / 2;
     lens.position.z = 0.12;
@@ -220,7 +223,7 @@ export class GuardView {
   update(g: GuardState, t: number, drained: boolean): void {
     this.group.position.set(g.pos.x, 0, g.pos.z);
     this.group.rotation.y = Math.atan2(g.facing.x, g.facing.z);
-    this.torchLens.color.set(g.flashlightOn ? '#FFF6CC' : '#555');
+    this.torchLens.color.set(g.flashlightOn ? THEME.light : THEME.torchOff);
     // 走路的轻微起伏；被吞噬时颤抖
     const bob = g.speed > 0 ? Math.abs(Math.sin(t * 9)) * 0.04 : 0;
     this.group.position.y = bob;

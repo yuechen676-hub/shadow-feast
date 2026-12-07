@@ -1,10 +1,10 @@
 // Low Poly 家具：Box / Cylinder / Sphere 组合，严格位于逻辑包围盒之内（投影按包围盒计算）。
 
 import * as THREE from 'three';
-import { PALETTE } from '../config/palette';
 import type { ResourceState } from '../core/GameState';
 import { fitModel } from './models';
 import { INK } from '../config/style';
+import { THEME } from '../config/theme';
 
 export type ColorMaterial = THREE.MeshStandardMaterial | THREE.MeshToonMaterial;
 
@@ -29,49 +29,34 @@ function getToonRamp(): THREE.DataTexture {
   return toonRamp;
 }
 
-/**
- * 纸化：任意颜色 → 低饱和、偏暖、提亮的纸张色，保留原本的明暗关系。
- * 这样 Kenney 模型与程序化几何体自动统一到同一套纸色。
- */
-export function paperize(color: string): string {
-  const c = new THREE.Color(color);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  const warmHue = 0.1; // 约 36°，纸的暖黄
-  const h = hsl.h + (warmHue - hsl.h) * 0.35;
-  const s = Math.min(hsl.s * 0.38, 0.32);
-  const l = 0.38 + hsl.l * 0.55;
-  return '#' + new THREE.Color().setHSL(h, s, l).getHexString();
-}
-
-/** raw = true：颜色已是最终纸色（墙、地板），不再纸化 */
-export function mat(color: string, raw = false): ColorMaterial {
-  const key = raw ? `raw:${color}` : color;
-  let m = mats.get(key);
+/** 共享材质。颜色必须来自 THEME（docs/ART_STYLE_INK.md 第 1 节） */
+export function mat(color: string): ColorMaterial {
+  let m = mats.get(color);
   if (!m) {
     m = INK
-      ? new THREE.MeshToonMaterial({ color: raw ? color : paperize(color), gradientMap: getToonRamp() })
+      ? new THREE.MeshToonMaterial({ color, gradientMap: getToonRamp() })
       : new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true });
-    mats.set(key, m);
+    mats.set(color, m);
   }
   return m;
 }
 
+// 程序化几何体的颜色角色：全部落在 THEME 的三档家具纸色与光色上
 const C = {
-  wood: PALETTE.on.furniture,
-  woodLight: '#C49A7E',
-  woodDark: '#8A6352',
-  fabric: '#E9E0D0',
-  pillow: '#F3ECDF',
-  leaf: '#7E9B6E',
-  pot: '#B5714F',
-  toyA: '#D98C6A',
-  toyB: '#7FA3B5',
-  toyC: '#E2C46E',
-  book: '#8C6C9A',
-  bookB: '#6E8FA6',
-  cup: '#EFE6D6',
-  shade: PALETTE.on.light,
+  wood: THEME.furnitureMid,
+  woodLight: THEME.furnitureLight,
+  woodDark: THEME.furnitureDark,
+  fabric: THEME.furnitureLight,
+  pillow: THEME.furnitureLight,
+  leaf: THEME.furnitureDark,
+  pot: THEME.furnitureMid,
+  toyA: THEME.furnitureMid,
+  toyB: THEME.furnitureDark,
+  toyC: THEME.furnitureLight,
+  book: THEME.furnitureDark,
+  bookB: THEME.furnitureMid,
+  cup: THEME.furnitureLight,
+  shade: THEME.light,
 };
 
 function box(w: number, h: number, d: number, color: string, x = 0, y = h / 2, z = 0): THREE.Mesh {
@@ -139,9 +124,11 @@ export function buildFurniture(r: ResourceState, variant: number): THREE.Group {
       break;
     }
     case 'lamp': {
-      g.add(cyl(0.18, 0.2, 0.05, C.woodDark));
-      g.add(cyl(0.025, 0.025, h - 0.3, C.woodDark, (h - 0.3) / 2));
-      g.add(cyl(0.11, 0.21, 0.3, C.shade, h - 0.15, 8));
+      // 粗壮造型：底座、灯杆（直径 ≥ 0.08）、灯罩都收在包围盒内
+      const rMax = Math.min(w, d) / 2;
+      g.add(cyl(rMax * 0.7, rMax * 0.8, 0.08, C.woodDark));
+      g.add(cyl(0.05, 0.05, h - 0.38, C.woodDark, 0.08 + (h - 0.38) / 2));
+      g.add(cyl(rMax * 0.55, rMax, 0.36, C.shade, h - 0.18, 8));
       break;
     }
     case 'desk': {
@@ -165,7 +152,7 @@ export function buildFurniture(r: ResourceState, variant: number): THREE.Group {
     }
     case 'fragment': {
       // 漂浮的暗影碎片
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: '#3b2f5c' }));
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), new THREE.MeshBasicMaterial({ color: THEME.fragment }));
       m.position.y = 0.25;
       m.name = 'float';
       g.add(m);

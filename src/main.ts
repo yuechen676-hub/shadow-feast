@@ -13,7 +13,7 @@ document.body.appendChild(loading);
 
 const names = new Set<string>();
 for (const f of ROOM.furniture) if (f.model) names.add(f.model);
-for (const d of ROOM.decor) names.add(d.model);
+for (const d of ROOM.decor) if (d.model) names.add(d.model);
 
 loadModels([...names]).finally(() => {
   loading.remove();

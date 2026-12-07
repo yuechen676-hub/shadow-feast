@@ -5,21 +5,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { mat } from './furniture';
+import { THEME } from '../config/theme';
 
-/** Kenney 材质名 → 本项目调色（压低饱和度，与墙面、地板协调） */
-const MATERIAL_REMAP: Record<string, string> = {
-  wood: '#B98A62',
-  woodDark: '#8A6352',
-  carpet: '#C46A5C',
-  carpetDarker: '#8E4A42',
-  carpetWhite: '#EDE6DA',
-  metal: '#BCC4C6',
-  metalMedium: '#6F7C80',
-  metalDark: '#4E585C',
-  fur: '#A8754C',
-  plant: '#6FA27A',
-  lamp: '#FFF0B3',
-};
+/** Kenney 材质名 → 主题颜色（定义在 config/theme.ts） */
+const MATERIAL_REMAP = THEME.modelMaterials;
 
 const templates = new Map<string, THREE.Object3D>();
 
@@ -33,7 +22,9 @@ export async function loadModels(names: string[]): Promise<void> {
         gltf.scene.traverse((o) => {
           if (o instanceof THREE.Mesh) {
             const src = o.material as THREE.MeshStandardMaterial;
-            const color = MATERIAL_REMAP[src.name] ?? `#${src.color.getHexString()}`;
+            const mapped = MATERIAL_REMAP[src.name];
+            if (!mapped && import.meta.env.DEV) console.warn(`[models] ${n} 的材质 ${src.name} 不在色板映射里`);
+            const color = mapped ?? THEME.furnitureMid;
             o.material = mat(color);
             src.dispose();
           }

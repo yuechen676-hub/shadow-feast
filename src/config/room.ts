@@ -23,7 +23,10 @@ export interface FurnitureDef {
 
 /** 纯装饰（不碰撞、不产生玩法投影）：只放贴地或悬空的物件，避免出现“没有影子的实物” */
 export interface DecorDef {
-  model: string;
+  /** 外部模型名；与 procedural 二选一 */
+  model?: string;
+  /** 程序化装饰 */
+  procedural?: 'lantern';
   x: number;
   z: number;
   /** 底面高度 */
@@ -72,8 +75,10 @@ export const ROOM = {
     { kind: 'cup', cx: 8.0, cz: 1.6, w: 0.26, d: 0.26, h: 0.35 },
     // —— 后墙书桌组 ——
     { kind: 'desk', cx: 2.1, cz: 0.5, w: 1.76, d: 0.94, h: 0.92, model: 'desk' },
-    { kind: 'chair', cx: 2.1, cz: 1.45, w: 0.64, d: 0.6, h: 1.16, model: 'chairDesk' },
-    { kind: 'lamp', cx: 3.5, cz: 0.4, w: 0.29, d: 0.33, h: 1.63, model: 'lampRoundFloor' },
+    // 办公椅的轮子和细杆不符合剪纸“最小细节”约定，换成敦实的木椅
+    { kind: 'chair', cx: 2.1, cz: 1.45, w: 0.52, d: 0.52, h: 1.22, model: 'chair' },
+    // 落地灯：程序化粗壮造型（Kenney 灯杆过细）
+    { kind: 'lamp', cx: 3.5, cz: 0.4, w: 0.42, d: 0.42, h: 1.63 },
     { kind: 'plant', cx: 0.45, cz: 2.6, w: 0.38, d: 0.43, h: 1.18, model: 'pottedPlant' },
     // —— B 中央区 ——
     { kind: 'desk', cx: 5.0, cz: 4.0, w: 1.68, d: 0.89, h: 0.65, model: 'table' },
@@ -86,8 +91,8 @@ export const ROOM = {
   decor: [
     { model: 'rugRectangle', x: 5.0, z: 4.4, scale: 2.2, flattenTo: 0.008 },
     { model: 'rugRound', x: 2.7, z: 6.5, scale: 1.9, flattenTo: 0.008 },
-    // 主灯：后墙两盏壁灯（开关控制的就是它们；吊灯在等距视角下像落在地上，故不用）
-    { model: 'lampWall', x: 1.0, z: 0.19, y: 1.75, scale: 2.5 },
-    { model: 'lampWall', x: 4.0, z: 0.19, y: 1.75, scale: 2.5 },
+    // 主灯：后墙两盏纸灯笼（开关控制的就是它们；吊灯在等距视角下像落在地上，故不用）
+    { procedural: 'lantern', x: 1.0, z: 0.13, y: 1.55, scale: 1 },
+    { procedural: 'lantern', x: 4.0, z: 0.13, y: 1.55, scale: 1 },
   ] as DecorDef[],
 };
