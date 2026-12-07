@@ -4,18 +4,55 @@ import * as THREE from 'three';
 import { PALETTE } from '../config/palette';
 import type { ResourceState } from '../core/GameState';
 import { fitModel } from './models';
+import { INK } from '../config/style';
 
-const mats = new Map<string, THREE.MeshStandardMaterial>();
+export type ColorMaterial = THREE.MeshStandardMaterial | THREE.MeshToonMaterial;
+
+const mats = new Map<string, ColorMaterial>();
 
 /** 所有共享家具/房间材质（明暗过渡时统一调色） */
-export function allMaterials(): Map<string, THREE.MeshStandardMaterial> {
+export function allMaterials(): Map<string, ColorMaterial> {
   return mats;
 }
-export function mat(color: string): THREE.MeshStandardMaterial {
-  let m = mats.get(color);
+
+/** 墨水剪纸：三阶硬边明暗（剪纸一层层叠起来的感觉） */
+let toonRamp: THREE.DataTexture | null = null;
+function getToonRamp(): THREE.DataTexture {
+  if (!toonRamp) {
+    const steps = new Uint8Array([110, 190, 255]);
+    toonRamp = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
+    toonRamp.minFilter = THREE.NearestFilter;
+    toonRamp.magFilter = THREE.NearestFilter;
+    toonRamp.generateMipmaps = false;
+    toonRamp.needsUpdate = true;
+  }
+  return toonRamp;
+}
+
+/**
+ * 纸化：任意颜色 → 低饱和、偏暖、提亮的纸张色，保留原本的明暗关系。
+ * 这样 Kenney 模型与程序化几何体自动统一到同一套纸色。
+ */
+export function paperize(color: string): string {
+  const c = new THREE.Color(color);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  const warmHue = 0.1; // 约 36°，纸的暖黄
+  const h = hsl.h + (warmHue - hsl.h) * 0.35;
+  const s = Math.min(hsl.s * 0.38, 0.32);
+  const l = 0.38 + hsl.l * 0.55;
+  return '#' + new THREE.Color().setHSL(h, s, l).getHexString();
+}
+
+/** raw = true：颜色已是最终纸色（墙、地板），不再纸化 */
+export function mat(color: string, raw = false): ColorMaterial {
+  const key = raw ? `raw:${color}` : color;
+  let m = mats.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true });
-    mats.set(color, m);
+    m = INK
+      ? new THREE.MeshToonMaterial({ color: raw ? color : paperize(color), gradientMap: getToonRamp() })
+      : new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true });
+    mats.set(key, m);
   }
   return m;
 }

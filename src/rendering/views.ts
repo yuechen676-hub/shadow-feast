@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { BALANCE } from '../config/balance';
 import { PALETTE } from '../config/palette';
+import { INK, INK_PALETTE } from '../config/style';
 import type { GuardState, PlayerState, ResourceState } from '../core/GameState';
 import type { Vec2 } from '../core/math';
 
@@ -85,7 +86,7 @@ export function styleShadow(v: PolyMesh, r: ResourceState, mode: ShadowMode, t: 
     v.fillMat.color.set(PALETTE.shadowDepleted);
     v.fillMat.opacity = 0.22 * (1 - dark * 0.5);
   } else {
-    v.fillMat.color.set(r.kind === 'fragment' ? PALETTE.fragment : PALETTE.shadow);
+    v.fillMat.color.set(r.kind === 'fragment' ? PALETTE.fragment : INK ? INK_PALETTE.shadow : PALETTE.shadow);
     const pulse = mode === 'active' ? 0.08 * Math.sin(t * 14) : 0;
     v.fillMat.opacity = 0.28 + 0.32 * ratio + pulse + (r.kind === 'fragment' ? 0.2 : 0);
   }
@@ -118,6 +119,8 @@ export class PlayerView {
     body.rotation.x = -Math.PI / 2;
     body.position.y = 0.05;
     body.renderOrder = 6;
+    // 墨团本身就是墨，不需要描边
+    this.bodyMat.userData.outlineParameters = { visible: false };
 
     // 暗处可读性：淡色外轮廓
     this.haloMat = new THREE.MeshBasicMaterial({ color: '#8f88b8', transparent: true, opacity: 0, depthWrite: false });
@@ -125,11 +128,13 @@ export class PlayerView {
     this.halo.rotation.x = -Math.PI / 2;
     this.halo.position.y = 0.045;
     this.halo.renderOrder = 5;
+    this.haloMat.userData.outlineParameters = { visible: false };
     this.group.add(this.halo, body);
 
     const eyeGeo = new THREE.SphereGeometry(1, 12, 8);
     const eyeMat = new THREE.MeshBasicMaterial({ color: '#EDE8F4' });
     const pupilMat = new THREE.MeshBasicMaterial({ color: '#131219' });
+    pupilMat.userData.outlineParameters = { visible: false };
     for (let i = 0; i < 2; i++) {
       const e = new THREE.Mesh(eyeGeo, eyeMat);
       const pu = new THREE.Mesh(eyeGeo, pupilMat);

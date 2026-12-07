@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js';
+import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
+import { INK, INK_PALETTE } from '../config/style';
 import { CAMERA_DIR } from '../config/camera';
 import { PALETTE } from '../config/palette';
 import { ROOM } from '../config/room';
 import { BASE_RESOURCE_COUNT, type GameState, type ResourceState } from '../core/GameState';
-import { allMaterials, buildFurniture, mat } from './furniture';
+import { allMaterials, buildFurniture, mat, type ColorMaterial } from './furniture';
 import { placeModel } from './models';
 import { GuardView, PlayerView, PolyMesh, styleShadow, type ShadowMode } from './views';
 
@@ -31,7 +33,9 @@ export class Renderer {
   private readonly sunLight = new THREE.DirectionalLight(PALETTE.on.light, 2.2);
   private readonly hemi = new THREE.HemisphereLight('#fff6e8', '#6d5c52', 1.6);
   private readonly windowPane: THREE.MeshBasicMaterial;
-  private readonly matColors = new Map<THREE.MeshStandardMaterial, { on: THREE.Color; off: THREE.Color }>();
+  private readonly matColors = new Map<ColorMaterial, { on: THREE.Color; off: THREE.Color }>();
+  /** 墨水剪纸：反向外壳描边 */
+  private outline: OutlineEffect | null = null;
 
   private readonly shadows: PolyMesh[] = [];
   private readonly props: (THREE.Group | null)[] = [];
@@ -59,7 +63,15 @@ export class Renderer {
     this.gl = new THREE.WebGLRenderer({ antialias: true });
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(this.gl.domElement);
-    this.scene.background = new THREE.Color(PALETTE.background);
+    this.scene.background = new THREE.Color(INK ? INK_PALETTE.paperBg : PALETTE.background);
+    if (INK) {
+      const ink = new THREE.Color(INK_PALETTE.ink);
+      this.outline = new OutlineEffect(this.gl, { defaultThickness: 0.0042, defaultColor: [ink.r, ink.g, ink.b], defaultAlpha: 1 });
+      // 纸纹叠加（CSS，几乎零开销）
+      const grain = document.createElement('div');
+      grain.className = 'paper-grain';
+      container.appendChild(grain);
+    }
 
     this.camera.position.copy(this.center).add(new THREE.Vector3(CAMERA_DIR.x, CAMERA_DIR.y, CAMERA_DIR.z).normalize().multiplyScalar(40));
     this.camera.lookAt(this.center);
@@ -72,8 +84,8 @@ export class Renderer {
     this.buildDecor();
 
     // 地面层次（自下而上）：地毯 0.008 < 亮斑 < 资源投影 < 守卫投影 < 视野 < 手电 < 玩家
-    this.patch = new PolyMesh(0.015, 16, { blending: THREE.AdditiveBlending, renderOrder: 0 }).addTo(this.scene);
-    this.patch.fillMat.color.set(PALETTE.windowPatch);
+    this.patch = new PolyMesh(0.015, 16, { blending: INK ? THREE.NormalBlending : THREE.AdditiveBlending, renderOrder: 0 }).addTo(this.scene);
+    this.patch.fillMat.color.set(INK ? '#FFF4CC' : PALETTE.windowPatch);
     this.guardShadow = new PolyMesh(0.034, 16, { renderOrder: 2 }).addTo(this.scene);
     this.viewCone = new PolyMesh(0.037, 48, { renderOrder: 3 }).addTo(this.scene);
     this.flashCone = new PolyMesh(0.04, 48, { blending: THREE.AdditiveBlending, renderOrder: 4 }).addTo(this.scene);
@@ -111,9 +123,17 @@ export class Renderer {
       this.scene.add(m);
       return m;
     };
-    add(W, 0.2, D, PALETTE.on.floor, W / 2, -0.1, D / 2);
-    add(W + T, H, T, PALETTE.on.wall, W / 2 - T / 2, H / 2, -T / 2);
-    add(T, H, D, PALETTE.on.wall, -T / 2, H / 2, D / 2);
+    const floorC = INK ? INK_PALETTE.floor : PALETTE.on.floor;
+    const wallC = INK ? INK_PALETTE.wall : PALETTE.on.wall;
+    const addRaw = (w: number, h: number, d: number, color: string, x: number, y: number, z: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, INK));
+      m.position.set(x, y, z);
+      this.scene.add(m);
+      return m;
+    };
+    addRaw(W, 0.2, D, floorC, W / 2, -0.1, D / 2);
+    addRaw(W + T, H, T, wallC, W / 2 - T / 2, H / 2, -T / 2);
+    addRaw(T, H, D, wallC, -T / 2, H / 2, D / 2);
     add(W, 0.08, 0.03, '#d4c4a8', W / 2, 0.04, 0.015);
     add(0.03, 0.08, D, '#d4c4a8', 0.015, 0.04, D / 2);
 
@@ -215,11 +235,21 @@ export class Renderer {
       }
       m.color.copy(c.on).lerp(c.off, k);
     }
-    this.hemi.intensity = 1.6 - 0.8 * k;
-    this.hemi.color.set('#fff6e8').lerp(new THREE.Color('#9aa0d8'), k);
-    this.sunLight.intensity = 2.2 - 1.0 * k;
+    if (INK) {
+      // 纸要显出纸本身的颜色：中性偏暖的白光，强度压低，避免平涂材质饱和发黄
+      this.hemi.intensity = 1.25 - 0.55 * k;
+      this.hemi.color.set('#ffffff').lerp(new THREE.Color('#9aa0d8'), k);
+      this.hemi.groundColor.set('#c9bda6');
+      this.sunLight.intensity = 1.35 - 0.6 * k;
+      this.sunLight.color.set('#fff7ea');
+    } else {
+      this.hemi.intensity = 1.6 - 0.8 * k;
+      this.hemi.color.set('#fff6e8').lerp(new THREE.Color('#9aa0d8'), k);
+      this.sunLight.intensity = 2.2 - 1.0 * k;
+    }
     this.windowPane.color.set(PALETTE.on.light).lerp(new THREE.Color(PALETTE.off.light), k);
-    this.mainLight.intensity = 2.5 * (1 - k);
+    if (INK) (this.scene.background as THREE.Color).set(INK_PALETTE.paperBg).lerp(new THREE.Color(INK_PALETTE.nightBg), k);
+    this.mainLight.intensity = (INK ? 0.8 : 2.5) * (1 - k);
   }
 
   render(s: GameState, frameDt: number): void {
@@ -291,6 +321,7 @@ export class Renderer {
     this.reachRing.scale.setScalar(a.reach || 0.01);
 
     if (this.composer) this.composer.render(frameDt);
+    else if (this.outline) this.outline.render(this.scene, this.camera);
     else this.gl.render(this.scene, this.camera);
   }
 }
