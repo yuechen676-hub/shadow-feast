@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import type { ResourceState } from '../core/GameState';
 import { fitModel } from './models';
-import { INK } from '../config/style';
+import { FLAT_FACES, TOON_SHADING } from '../config/style';
 import { THEME } from '../config/theme';
 
-export type ColorMaterial = THREE.MeshStandardMaterial | THREE.MeshToonMaterial;
+export type ColorMaterial = THREE.MeshStandardMaterial | THREE.MeshToonMaterial | THREE.MeshLambertMaterial;
 
 const mats = new Map<string, ColorMaterial>();
 
@@ -33,9 +33,11 @@ function getToonRamp(): THREE.DataTexture {
 export function mat(color: string): ColorMaterial {
   let m = mats.get(color);
   if (!m) {
-    m = INK
+    m = TOON_SHADING
       ? new THREE.MeshToonMaterial({ color, gradientMap: getToonRamp() })
-      : new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true });
+      : FLAT_FACES
+        ? new THREE.MeshLambertMaterial({ color, flatShading: true })
+        : new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true });
     mats.set(color, m);
   }
   return m;

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BALANCE } from '../config/balance';
 import { INK } from '../config/style';
 import { THEME } from '../config/theme';
+import { mat } from './furniture';
 import type { GuardState, PlayerState, ResourceState } from '../core/GameState';
 import type { Vec2 } from '../core/math';
 
@@ -192,8 +193,7 @@ export class GuardView {
     const h = BALANCE.guard.height;
     const r = BALANCE.guard.radius * 0.8;
     // 剪影：无明暗的纯色（墨水风格）；经典风格保留体积感
-    const solid = (color: string): THREE.Material =>
-      INK ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true });
+    const solid = (color: string): THREE.Material => (INK ? new THREE.MeshBasicMaterial({ color }) : mat(color));
     const bodyMat = solid(THEME.guardBody);
     this.body = new THREE.Mesh(new THREE.CapsuleGeometry(r, h - r * 2 - 0.3, 4, 10), bodyMat);
     this.body.position.y = (h - 0.3) / 2 + 0.02;

@@ -5,7 +5,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPixelatedPass } from 'three/examples/jsm/postprocessing/RenderPixelatedPass.js';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
-import { INK } from '../config/style';
+import { INK, OUTLINED, STYLE } from '../config/style';
 import { CAMERA_DIR } from '../config/camera';
 import { CLASSIC_NIGHT, LIGHT_ALPHA, THEME } from '../config/theme';
 import { ROOM } from '../config/room';
@@ -20,6 +20,22 @@ const L = THEME.lighting;
 /** 0.2 秒明暗过渡 */
 const BLEND_SPEED = 5;
 
+/** 竖直渐变背景贴图 */
+function gradientTexture([top, bottom]: [string, string]): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 2;
+  c.height = 256;
+  const g = c.getContext('2d')!;
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, top);
+  grad.addColorStop(1, bottom);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 2, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class Renderer {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
@@ -32,8 +48,11 @@ export class Renderer {
   private readonly lanternMats: THREE.MeshBasicMaterial[] = [];
   private readonly windowPane: THREE.MeshBasicMaterial;
   private readonly matColors = new Map<ColorMaterial, { on: THREE.Color; off: THREE.Color }>();
-  /** 墨水剪纸：反向外壳描边 */
+  /** 反向外壳描边（墨水、卡通风格） */
   private outline: OutlineEffect | null = null;
+  /** 渐变背景（纪念碑谷风格），开关灯时在两张之间切换 */
+  private bgTexDay: THREE.Texture | null = null;
+  private bgTexNight: THREE.Texture | null = null;
 
   private readonly shadows: PolyMesh[] = [];
   private readonly props: (THREE.Group | null)[] = [];
@@ -62,9 +81,16 @@ export class Renderer {
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(this.gl.domElement);
     this.scene.background = new THREE.Color(THEME.background);
-    if (INK) {
+    if (THEME.backgroundGradient) {
+      this.bgTexDay = gradientTexture(THEME.backgroundGradient);
+      this.bgTexNight = gradientTexture(THEME.nightBackgroundGradient ?? [THEME.nightBackground, THEME.nightBackground]);
+      this.scene.background = this.bgTexDay;
+    }
+    if (OUTLINED && THEME.outlineThickness > 0) {
       const ink = new THREE.Color(THEME.line);
-      this.outline = new OutlineEffect(this.gl, { defaultThickness: 0.0042, defaultColor: [ink.r, ink.g, ink.b], defaultAlpha: 1 });
+      this.outline = new OutlineEffect(this.gl, { defaultThickness: THEME.outlineThickness, defaultColor: [ink.r, ink.g, ink.b], defaultAlpha: 1 });
+    }
+    if (THEME.paperGrain) {
       // 纸纹叠加（CSS，几乎零开销）
       const grain = document.createElement('div');
       grain.className = 'paper-grain';
@@ -83,7 +109,7 @@ export class Renderer {
 
     // 地面层次（自下而上）：地毯 0.008 < 亮斑 < 资源投影 < 守卫投影 < 视野 < 手电 < 玩家
     // 光：同一种光色，靠透明度区分强弱；墨水风格不用加色混合（会把纸冲成白）
-    const lightBlend = INK ? THREE.NormalBlending : THREE.AdditiveBlending;
+    const lightBlend = STYLE === 'classic' ? THREE.AdditiveBlending : THREE.NormalBlending;
     this.patch = new PolyMesh(0.015, 16, { blending: lightBlend, renderOrder: 0 }).addTo(this.scene);
     this.patch.fillMat.color.set(THEME.light);
     this.guardShadow = new PolyMesh(0.034, 16, { renderOrder: 2 }).addTo(this.scene);
@@ -257,7 +283,8 @@ export class Renderer {
     this.hemi.color.set(L.hemiSky).lerp(new THREE.Color(L.hemiSkyNight), k);
     this.sunLight.intensity = lerpN(L.sunIntensity);
     this.windowPane.color.set(THEME.light).lerp(new THREE.Color(THEME.lightNight), k);
-    (this.scene.background as THREE.Color).set(THEME.background).lerp(new THREE.Color(THEME.nightBackground), k);
+    if (this.bgTexDay) this.scene.background = k > 0.5 ? this.bgTexNight : this.bgTexDay;
+    else (this.scene.background as THREE.Color).set(THEME.background).lerp(new THREE.Color(THEME.nightBackground), k);
     this.mainLight.intensity = L.mainIntensity * (1 - k);
     // 纸灯笼：开灯是光，关灯熄灭成夜里的纸色
     const unlit = new THREE.Color(THEME.furnitureMid).multiply(DIM);
