@@ -3,41 +3,27 @@
 import * as THREE from 'three';
 import type { ResourceState } from '../core/GameState';
 import { fitModel } from './models';
-import { FLAT_FACES, TOON_SHADING } from '../config/style';
 import { THEME } from '../config/theme';
 
-export type ColorMaterial = THREE.MeshStandardMaterial | THREE.MeshToonMaterial | THREE.MeshLambertMaterial;
+export type ColorMaterial = THREE.MeshStandardMaterial;
 
 const mats = new Map<string, ColorMaterial>();
 
-/** 所有共享家具/房间材质（明暗过渡时统一调色） */
+/** 所有共享材质（含外部模型的贴图材质），开关灯明暗过渡时统一调色 */
 export function allMaterials(): Map<string, ColorMaterial> {
   return mats;
 }
 
-/** 墨水剪纸：三阶硬边明暗（剪纸一层层叠起来的感觉） */
-let toonRamp: THREE.DataTexture | null = null;
-function getToonRamp(): THREE.DataTexture {
-  if (!toonRamp) {
-    const steps = new Uint8Array([110, 190, 255]);
-    toonRamp = new THREE.DataTexture(steps, steps.length, 1, THREE.RedFormat);
-    toonRamp.minFilter = THREE.NearestFilter;
-    toonRamp.magFilter = THREE.NearestFilter;
-    toonRamp.generateMipmaps = false;
-    toonRamp.needsUpdate = true;
-  }
-  return toonRamp;
+/** 注册外部模型自带的材质，让它参与明暗过渡 */
+export function registerMaterial(m: ColorMaterial): void {
+  mats.set(`ext:${m.uuid}`, m);
 }
 
-/** 共享材质。颜色必须来自 THEME（docs/ART_STYLE_INK.md 第 1 节） */
+/** 程序化几何体的共享材质。颜色必须来自 THEME */
 export function mat(color: string): ColorMaterial {
   let m = mats.get(color);
   if (!m) {
-    m = TOON_SHADING
-      ? new THREE.MeshToonMaterial({ color, gradientMap: getToonRamp() })
-      : FLAT_FACES
-        ? new THREE.MeshLambertMaterial({ color, flatShading: true })
-        : new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0, flatShading: true });
+    m = new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0 });
     mats.set(color, m);
   }
   return m;

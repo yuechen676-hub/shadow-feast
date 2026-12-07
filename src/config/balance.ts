@@ -29,7 +29,7 @@ export interface ResourceType {
 
 // V0.5：吸收耗时整体 ×2（节奏起点，待试玩校准）
 export const RESOURCE_TYPES: Record<ResourceKind, ResourceType> = {
-  toy: { name: '玩具', energy: 3, time: 1.6, stage: 1, solid: false },
+  toy: { name: '靠垫', energy: 3, time: 1.6, stage: 1, solid: false },
   book: { name: '书本', energy: 5, time: 2.4, stage: 1, solid: false },
   cup: { name: '杯子', energy: 5, time: 2.4, stage: 1, solid: false },
   chair: { name: '椅子', energy: 10, time: 4, stage: 1, solid: true },
@@ -37,7 +37,7 @@ export const RESOURCE_TYPES: Record<ResourceKind, ResourceType> = {
   lamp: { name: '台灯', energy: 15, time: 6, stage: 2, solid: true },
   desk: { name: '书桌', energy: 20, time: 8, stage: 2, solid: true },
   bed: { name: '床', energy: 25, time: 10, stage: 3, solid: true },
-  wardrobe: { name: '衣柜', energy: 30, time: 12, stage: 3, solid: true },
+  wardrobe: { name: '柜子', energy: 30, time: 12, stage: 3, solid: true },
   // 被捕掉落的可回收碎片：能量与速率在生成时决定
   fragment: { name: '暗影碎片', energy: 0, time: 1, stage: 1, solid: false },
 };

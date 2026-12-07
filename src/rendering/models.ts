@@ -1,14 +1,11 @@
-// 外部 Low Poly 模型（Kenney Furniture Kit，CC0，www.kenney.nl）。
+// 外部模型：KayKit（Kay Lousberg，CC0，www.kaylousberg.com）的 Furniture / Restaurant / Halloween Bits。
+// 模型名形如 'furniture/bed_single_A'，对应 public/models/kaykit/<名>.gltf。保留原贴图材质。
 // 模型被精确缩放进逻辑包围盒：画面上的实物与投影计算用的盒子一致。
 // 加载失败（例如直接用 file:// 打开）时回退到程序化几何体。
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { mat } from './furniture';
-import { THEME } from '../config/theme';
-
-/** Kenney 材质名 → 主题颜色（定义在 config/theme.ts） */
-const MATERIAL_REMAP = THEME.modelMaterials;
+import { registerMaterial, type ColorMaterial } from './furniture';
 
 const templates = new Map<string, THREE.Object3D>();
 
@@ -18,15 +15,13 @@ export async function loadModels(names: string[]): Promise<void> {
   await Promise.all(
     names.map(async (n) => {
       try {
-        const gltf = await loader.loadAsync(`${base}models/kenney/${n}.glb`);
+        const gltf = await loader.loadAsync(`${base}models/kaykit/${n}.gltf`);
         gltf.scene.traverse((o) => {
           if (o instanceof THREE.Mesh) {
-            const src = o.material as THREE.MeshStandardMaterial;
-            const mapped = MATERIAL_REMAP[src.name];
-            if (!mapped && import.meta.env.DEV) console.warn(`[models] ${n} 的材质 ${src.name} 不在色板映射里`);
-            const color = mapped ?? THEME.furnitureMid;
-            o.material = mat(color);
-            src.dispose();
+            const m = o.material as ColorMaterial;
+            m.roughness = Math.max(m.roughness, 0.85);
+            m.metalness = 0;
+            registerMaterial(m);
           }
         });
         templates.set(n, gltf.scene);

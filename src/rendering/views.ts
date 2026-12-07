@@ -2,7 +2,6 @@
 
 import * as THREE from 'three';
 import { BALANCE } from '../config/balance';
-import { INK } from '../config/style';
 import { THEME } from '../config/theme';
 import { mat } from './furniture';
 import type { GuardState, PlayerState, ResourceState } from '../core/GameState';
@@ -183,7 +182,7 @@ export class PlayerView {
   }
 }
 
-/** 胶囊身体 + 球头 + 手电。墨水剪纸风格下是纯墨剪影，只有手电是亮的 */
+/** 胶囊身体 + 球头 + 帽子 + 手电 */
 export class GuardView {
   readonly group = new THREE.Group();
   private readonly torchLens: THREE.MeshBasicMaterial;
@@ -192,8 +191,7 @@ export class GuardView {
   constructor() {
     const h = BALANCE.guard.height;
     const r = BALANCE.guard.radius * 0.8;
-    // 剪影：无明暗的纯色（墨水风格）；经典风格保留体积感
-    const solid = (color: string): THREE.Material => (INK ? new THREE.MeshBasicMaterial({ color }) : mat(color));
+    const solid = (color: string): THREE.Material => mat(color);
     const bodyMat = solid(THEME.guardBody);
     this.body = new THREE.Mesh(new THREE.CapsuleGeometry(r, h - r * 2 - 0.3, 4, 10), bodyMat);
     this.body.position.y = (h - 0.3) / 2 + 0.02;
