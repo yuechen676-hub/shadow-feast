@@ -109,7 +109,8 @@ export class Game {
       const s = this.state;
       switch (e.code) {
         case 'Escape':
-          if (s.phase === 'PLAYING') this.setPhase('PAUSED');
+          if (s.phase === 'READY' && this.hud.isHelpOpen) this.hud.closeHelp();
+          else if (s.phase === 'PLAYING') this.setPhase('PAUSED');
           else if (s.phase === 'PAUSED') this.setPhase('PLAYING');
           break;
         case 'KeyR':
@@ -117,7 +118,10 @@ export class Game {
           break;
         case 'Enter':
         case 'Space':
-          if (s.phase === 'READY' || s.phase === 'PAUSED') this.setPhase('PLAYING');
+          // 焦点在按钮上时交给按钮自己的点击处理，避免一次按键触发两件事
+          if (e.target instanceof HTMLButtonElement) break;
+          if (s.phase === 'READY' && this.hud.isHelpOpen) this.hud.closeHelp();
+          else if (s.phase === 'READY' || s.phase === 'PAUSED') this.setPhase('PLAYING');
           break;
         case 'KeyM':
           this.hud.setMuted(this.sfx.toggleMute());

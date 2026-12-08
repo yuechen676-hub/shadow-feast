@@ -157,10 +157,7 @@ html, body {
   text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
 }
 .obody { font-size: 14px; color: var(--ink); }
-.obody .cover {
-  display: block; width: 100%; max-height: 42vh; object-fit: cover; margin: 0 0 14px;
-  border: 3px solid var(--wood-d); border-radius: 10px; box-shadow: 0 3px 0 var(--wood-d);
-}
+
 .obody:empty { display: none; }
 .overlay button {
   margin-top: 18px; padding: 9px 30px; border-radius: 999px; cursor: pointer;
@@ -185,4 +182,70 @@ kbd {
 .loading {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 16px; font-weight: 700; color: var(--parch); opacity: 0.8;
+}
+
+/* —— 标题画面：封面铺满 + 右下角菜单 —— */
+.hud.on-title .hud-top-left, .hud.on-title .hud-top-center, .hud.on-title .hud-top-right,
+.hud.on-title .hud-bottom, .hud.on-title .labels { visibility: hidden; }
+.title-screen {
+  position: absolute; inset: 0; display: none; pointer-events: auto; overflow: hidden;
+  background: #1a1424;
+}
+.title-screen.show { display: block; }
+.title-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+/* 底部压暗，让文字和菜单可读 */
+.title-screen::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 14, 32, 0) 50%, rgba(20, 14, 32, 0.75) 100%);
+}
+.title-tagline {
+  position: absolute; left: 36px; bottom: 32px; z-index: 1; max-width: min(520px, 50vw);
+  color: var(--parch); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+.title-cn { font-size: 44px; font-weight: 900; letter-spacing: 0.2em; color: var(--gold); text-shadow: 0 3px 0 var(--wood-d), 0 4px 12px rgba(0, 0, 0, 0.6); }
+.title-tagline p { margin: 6px 0 0; font-size: 15px; line-height: 1.7; }
+.title-menu {
+  position: absolute; right: 40px; bottom: 36px; z-index: 1;
+  display: flex; flex-direction: column; gap: 12px; width: 220px; align-items: stretch;
+}
+.menu-btn {
+  font: inherit; font-size: 17px; font-weight: 800; padding: 10px 18px; cursor: pointer;
+  color: var(--wood-d); background: linear-gradient(180deg, var(--parch) 0%, var(--parch-2) 100%);
+  border: 3px solid var(--wood-d); border-radius: 12px; box-shadow: 0 4px 0 var(--wood-d);
+}
+.menu-btn.primary {
+  font-size: 20px; padding: 13px 18px; color: var(--parch);
+  background: linear-gradient(180deg, #8a73d0 0%, var(--purple) 60%, var(--purple-d) 100%);
+}
+.menu-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.menu-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--wood-d); }
+.menu-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.menu-hint { text-align: center; font-size: 12px; color: var(--parch); text-shadow: 0 1px 3px #000; }
+.menu-hint kbd { color: var(--wood-d); }
+.title-screen.help-open .title-menu, .title-screen.help-open .title-tagline { visibility: hidden; }
+.help-card {
+  position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: none; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto;
+  padding: 22px 26px 20px; color: var(--ink);
+}
+.help-card.show { display: block; }
+.help-card h2 { margin: 0 0 10px; font-size: 24px; font-weight: 900; color: var(--purple-d); text-align: center; }
+.help-card h3 { margin: 14px 0 6px; font-size: 16px; color: var(--purple-d); }
+.keys { width: 100%; border-collapse: collapse; font-size: 14px; }
+.keys td { padding: 5px 4px; border-bottom: 1px dashed var(--parch-3); }
+.keys td:first-child { white-space: nowrap; width: 46%; }
+.keys kbd { margin-right: 3px; }
+.rules { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; }
+.rules b { color: var(--purple-d); }
+.help-card .menu-btn { display: block; margin: 16px auto 0; min-width: 160px; }
+@media (max-width: 720px) {
+  .title-menu { left: 50%; right: auto; transform: translateX(-50%); bottom: 20px; width: min(260px, calc(100vw - 32px)); }
+  .title-tagline { display: none; }
+}
+/* 竖屏：封面完整显示在上半部分（不裁剪，标志完整），下方深色背景放菜单 */
+@media (max-aspect-ratio: 1/1) {
+  .title-bg { object-fit: contain; object-position: center 12%; }
+  .title-tagline { display: block; left: 16px; right: 16px; top: auto; bottom: 250px; max-width: none; text-align: center; }
+  .title-cn { font-size: 30px; }
+  .title-tagline p { font-size: 13px; }
 }

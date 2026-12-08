@@ -23,6 +23,7 @@ export class Hud {
 
   onOverlayAction: () => void = () => {};
   onMuteToggle: () => void = () => {};
+  private helpOpen = false;
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -47,6 +48,37 @@ export class Hud {
       </div>
       <div class="hud-bottom"><div class="hint" data-k="hint"></div></div>
       <div class="labels" data-k="labels"></div>
+      <div class="title-screen" data-k="title">
+        <img class="title-bg" src="${import.meta.env.BASE_URL}cover.jpg" alt="吞影 Shadow Feast 封面：法师提着灯，墨影在卧室里张开触手" />
+        <div class="title-tagline">
+          <div class="title-cn">吞影</div>
+          <p>法师的魔法实验出了岔子，卧室里诞生了一团奇怪的影子——就是你。<br>吞噬影子、慢慢长大，最后吞掉法师的影子。</p>
+        </div>
+        <nav class="title-menu" aria-label="主菜单">
+          <button class="menu-btn primary" data-k="tStart">开始游戏</button>
+          <button class="menu-btn" data-k="tHelp">操作说明</button>
+          <button class="menu-btn" data-k="tSound"></button>
+          <div class="menu-hint">按 <kbd>Enter</kbd> 开始</div>
+        </nav>
+        <div class="help-card card" data-k="tHelpCard" role="dialog" aria-label="操作说明">
+          <h2>操作说明</h2>
+          <table class="keys">
+            <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键</td><td>移动</td></tr>
+            <tr><td>按住 <kbd>鼠标左键</kbd></td><td>吸收附近的影子</td></tr>
+            <tr><td><kbd>E</kbd></td><td>在开关旁开 / 关灯（Lv.2 以后）</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>暂停</td></tr>
+            <tr><td><kbd>M</kbd></td><td>静音</td></tr>
+          </table>
+          <h3>怎么玩</h3>
+          <ol class="rules">
+            <li><b>影子就是食物</b>：家具的影子随太阳移动，看到的影子就是能吃的范围。</li>
+            <li><b>光会让你消散</b>：成长值就是血量，站在亮处会慢慢掉，阳光和手电掉得更快，掉到阈值以下会降级。</li>
+            <li><b>关灯是一场赌博</b>：Lv.2 后可在开关旁关灯，黑暗中什么都能吃，但法师会拿着手电搜捕。</li>
+            <li><b>吞掉法师</b>：长到 Lv.3 房间陷入永夜，绕到法师背后吞掉他的影子就赢了。</li>
+          </ol>
+          <button class="menu-btn primary" data-k="tHelpBack">知道了</button>
+        </div>
+      </div>
       <div class="overlay" data-k="overlay">
         <div class="panel">
           <h1 data-k="otitle"></h1>
@@ -59,6 +91,24 @@ export class Hud {
     this.el.obtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.onOverlayAction();
+    });
+    // 标题画面
+    const stop = (e: Event) => e.stopPropagation();
+    this.el.tStart.addEventListener('click', (e) => {
+      stop(e);
+      this.onOverlayAction();
+    });
+    this.el.tHelp.addEventListener('click', (e) => {
+      stop(e);
+      this.setHelp(true);
+    });
+    this.el.tHelpBack.addEventListener('click', (e) => {
+      stop(e);
+      this.setHelp(false);
+    });
+    this.el.tSound.addEventListener('click', (e) => {
+      stop(e);
+      this.onMuteToggle();
     });
     this.el.mute.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -172,21 +222,19 @@ export class Hud {
     switch (s.phase) {
       case 'PLAYING':
         e.overlay.classList.remove('show');
+        this.showTitle(false);
         return;
       case 'READY':
-        return set(
-          '吞影 Shadow Feast',
-          `<img class="cover" src="${import.meta.env.BASE_URL}cover.jpg" alt="吞影 Shadow Feast 封面：法师提着灯，墨影在卧室里张开触手" />
-           法师的魔法实验出了岔子，在卧室里诞生了一团奇怪的影子——就是你。<br>吞噬家具的投影，长大，然后吞噬追捕你的法师。<br>
-           光会让你消散：站在亮处会慢慢掉成长值，阳光和手电掉得更快，掉到阈值以下就会降级。<br>
-           到 Lv.2 后可以关灯——黑暗中什么都能吃，但法师会拿着手电搜捕。<br><br>
-           <kbd>WASD</kbd> 移动 · 按住 <kbd>左键</kbd> 吸收 · <kbd>E</kbd> 开关灯 · <kbd>Esc</kbd> 暂停 · <kbd>M</kbd> 静音`,
-          '开始',
-        );
+        // 开始前：全屏封面标题画面（游戏界面隐藏）
+        e.overlay.classList.remove('show');
+        this.showTitle(true);
+        return;
       case 'PAUSED':
+        this.showTitle(false);
         return set('已暂停', '', '继续');
       case 'WON':
       case 'LOST': {
+        this.showTitle(false);
         const won = s.phase === 'WON';
         return set(
           won ? 'NOW THE ROOM IS YOURS' : '影子消散了',
@@ -202,6 +250,29 @@ export class Hud {
   setMuted(m: boolean): void {
     this.el.mute.textContent = m ? '🔇' : '🔊';
     this.el.mute.setAttribute('aria-label', m ? '取消静音' : '静音');
+    this.el.tSound.textContent = m ? '声音：关' : '声音：开';
+  }
+
+  private showTitle(show: boolean): void {
+    this.el.title.classList.toggle('show', show);
+    this.root.classList.toggle('on-title', show);
+    if (!show) this.setHelp(false);
+  }
+
+  private setHelp(open: boolean): void {
+    this.helpOpen = open;
+    this.el.tHelpCard.classList.toggle('show', open);
+    this.el.title.classList.toggle('help-open', open);
+    (open ? this.el.tHelpBack : this.el.tStart).focus({ preventScroll: true });
+  }
+
+  /** 标题画面是否打开了“操作说明”（此时回车 / Esc 用来关闭说明） */
+  get isHelpOpen(): boolean {
+    return this.helpOpen;
+  }
+
+  closeHelp(): void {
+    this.setHelp(false);
   }
 
   /** 短暂提示（升级 / 降级 / 被抓等） */
