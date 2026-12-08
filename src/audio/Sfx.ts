@@ -118,7 +118,8 @@ export class Sfx {
 
   // ———————————————————————————— 持续音 ————————————————————————————
 
-  /** 吸收：锯齿波经低通（180–260Hz 基频，带 6Hz 起伏）+ 带通噪声的“咕噜”声；气泡音在 update 里随机触发 */
+  /** 吸收：柔和的三角波（180–260Hz，带 6Hz 音量起伏）+ 一层低通水声噪音；“咕嘟”气泡在 update 里随机触发。
+   *  不用锯齿波 + 共振滤波：那样听起来像“哇哇”的弱音小号。 */
   private makeAbsorbLoop(): Loop & { osc: OscillatorNode } {
     const ctx = this.ctx!;
     const out = ctx.createGain();
@@ -126,12 +127,12 @@ export class Sfx {
     out.connect(this.master!);
 
     const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
+    osc.type = 'triangle';
     osc.frequency.value = 240;
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
-    tone.frequency.value = 900;
-    tone.Q.value = 6;
+    tone.frequency.value = 1200;
+    tone.Q.value = 0.7;
     const wobble = ctx.createGain();
     wobble.gain.value = 0.5;
     const lfo = ctx.createOscillator();
@@ -139,19 +140,15 @@ export class Sfx {
     const lfoDepth = ctx.createGain();
     lfoDepth.gain.value = 0.4;
     lfo.connect(lfoDepth).connect(wobble.gain);
-    // 滤波截止频率也随起伏摆动，产生“咕噜”的元音感
-    const lfoFilter = ctx.createGain();
-    lfoFilter.gain.value = 350;
-    lfo.connect(lfoFilter).connect(tone.frequency);
     osc.connect(tone).connect(wobble).connect(out);
 
     const noise = this.noiseSource(true);
     const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.value = 700;
-    bp.Q.value = 1.2;
+    bp.type = 'lowpass';
+    bp.frequency.value = 1100;
+    bp.Q.value = 0.5;
     const ng = ctx.createGain();
-    ng.gain.value = 0.25;
+    ng.gain.value = 0.3;
     noise.connect(bp).connect(ng).connect(out);
 
     osc.start();
@@ -183,29 +180,38 @@ export class Sfx {
     return { gain: out, stop: () => noise.stop() };
   }
 
-  /** 黑夜：两个略微失谐的锯齿波（220Hz，经低通）形成缓慢拍频的嗡鸣 */
+  /** 黑夜：两个柔和的正弦（220Hz + 五度 330Hz）带 0.25Hz 缓慢明暗起伏，像低低的夜风。不用锯齿波（会像号声） */
   private makeNightLoop(): Loop {
     const ctx = this.ctx!;
     const out = ctx.createGain();
     out.gain.value = 0;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 900;
-    lp.connect(out).connect(this.master!);
+    out.connect(this.master!);
+    const swell = ctx.createGain();
+    swell.gain.value = 0.6;
+    swell.connect(out);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 0.25;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.4;
+    lfo.connect(depth).connect(swell.gain);
     const a = ctx.createOscillator();
     const b = ctx.createOscillator();
+    a.type = b.type = 'sine';
     a.frequency.value = 220;
-    b.frequency.value = 221.2;
-    a.type = b.type = 'sawtooth';
-    a.connect(lp);
-    b.connect(lp);
+    b.frequency.value = 330.5;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.5;
+    a.connect(swell);
+    b.connect(bg).connect(swell);
     a.start();
     b.start();
+    lfo.start();
     return {
       gain: out,
       stop: () => {
         a.stop();
         b.stop();
+        lfo.stop();
       },
     };
   }
@@ -216,7 +222,7 @@ export class Sfx {
     if (!ctx) return;
     const t = ctx.currentTime;
     if (this.absorbLoop) {
-      this.absorbLoop.gain.gain.setTargetAtTime(absorbing ? 0.3 : 0, t, absorbing ? 0.03 : 0.06);
+      this.absorbLoop.gain.gain.setTargetAtTime(absorbing ? 0.22 : 0, t, absorbing ? 0.03 : 0.06);
       // 阶段越高越低沉（仍保持在扬声器能放出的范围）
       this.absorbLoop.osc.frequency.setTargetAtTime(stage === 1 ? 260 : stage === 2 ? 215 : 180, t, 0.2);
     }
@@ -228,7 +234,7 @@ export class Sfx {
     }
     this.wasAbsorbing = absorbing;
     this.hissLoop?.gain.gain.setTargetAtTime(Math.min(0.12, lightDamage * 0.02), t, 0.05);
-    this.nightLoop?.gain.gain.setTargetAtTime(dark ? 0.06 : 0, t, 0.4);
+    this.nightLoop?.gain.gain.setTargetAtTime(dark ? 0.05 : 0, t, 0.4);
   }
 
   /** 暂停 / 结算：所有持续音静音 */
@@ -321,13 +327,13 @@ export class Sfx {
 
   /** 警觉过半：轻警报双音 */
   alert(): void {
-    this.tone(880, 0.12, { type: 'square', vol: 0.07 });
-    this.tone(660, 0.16, { type: 'square', vol: 0.07, delay: 0.14 });
+    this.tone(880, 0.12, { type: 'triangle', vol: 0.14 });
+    this.tone(660, 0.16, { type: 'triangle', vol: 0.14, delay: 0.14 });
   }
 
   /** 开始追逐 / 打开手电 */
   chase(): void {
-    this.tone(330, 0.25, { type: 'sawtooth', vol: 0.08, to: 880 });
+    this.tone(440, 0.22, { type: 'triangle', vol: 0.16, to: 990 });
   }
 
   /** 被抓：沉闷撞击 */
@@ -339,7 +345,7 @@ export class Sfx {
 
   /** 进入终局：低沉和弦渐强 */
   finalStart(): void {
-    [220, 277, 330, 440].forEach((f) => this.tone(f, 1.6, { type: 'sawtooth', vol: 0.05 }));
+    [220, 277, 330, 440].forEach((f, i) => this.tone(f, 1.6, { type: 'triangle', vol: 0.09, delay: i * 0.08 }));
     this.tone(110, 1.8, { type: 'triangle', vol: 0.2 });
   }
 
