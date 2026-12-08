@@ -2,7 +2,7 @@
 
 ![吞影 Shadow Feast 封面](public/cover.jpg)
 
-**在线试玩：<https://yuechen676-hub.github.io/tunying/>**（电脑浏览器，推荐 Chrome / Edge）
+**在线试玩：<https://yuechen676-hub.github.io/shadow-feast/>**（电脑浏览器，推荐 Chrome / Edge）
 
 法师的魔法实验出了岔子，在卧室里诞生了一团奇怪的影子——就是你。
 吞噬家具的投影慢慢长大，躲开阳光与法师的手电，最后在永夜里从背后吞掉法师的影子。
