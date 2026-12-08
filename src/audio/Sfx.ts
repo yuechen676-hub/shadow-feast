@@ -7,6 +7,19 @@ import type { Stage } from '../config/balance';
 
 const MUTE_KEY = 'shadow-feast:muted';
 const MASTER_VOLUME = 0.7;
+
+/**
+ * 全部旋律性音效统一用 C 大调五声音阶（C D E G A）：任意两个音同时响都和谐。
+ * note(0) = C4；每 5 个序号升一个八度。
+ */
+const PENTA = [261.63, 293.66, 329.63, 392.0, 440.0];
+function note(i: number): number {
+  const oct = Math.floor(i / 5);
+  const k = ((i % 5) + 5) % 5;
+  return PENTA[k] * Math.pow(2, oct);
+}
+/** 各阶段吸收气泡的最低音序号：Lv.1 清脆偏高（C5 起），Lv.2 居中（E4 起），Lv.3 低沉（A3 起） */
+const STAGE_BASE: Record<Stage, number> = { 1: 5, 2: 2, 3: -1 };
 // 注意：笔记本 / 手机扬声器基本放不出 150Hz 以下的声音，所有声音的主体频率都放在 200Hz 以上，低音只作点缀。
 
 function readMuted(): boolean {
@@ -34,7 +47,7 @@ export class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
-  private absorbLoop: (Loop & { osc: OscillatorNode }) | null = null;
+  private absorbLoop: Loop | null = null;
   private hissLoop: Loop | null = null;
   private nightLoop: Loop | null = null;
   /** 诊断用：测量最终输出音量 */
@@ -118,49 +131,39 @@ export class Sfx {
 
   // ———————————————————————————— 持续音 ————————————————————————————
 
-  /** 吸收：柔和的三角波（180–260Hz，带 6Hz 音量起伏）+ 一层低通水声噪音；“咕嘟”气泡在 update 里随机触发。
-   *  不用锯齿波 + 共振滤波：那样听起来像“哇哇”的弱音小号。 */
-  private makeAbsorbLoop(): Loop & { osc: OscillatorNode } {
+  /**
+   * 吸收底噪：无音高的柔和“沙沙”吸吮声（低通噪声 + 3Hz 起伏）。
+   * 旋律由 update 里的五声音阶气泡负责；底噪没有音高，所以不会和气泡打架。
+   */
+  private makeAbsorbLoop(): Loop {
     const ctx = this.ctx!;
     const out = ctx.createGain();
     out.gain.value = 0;
     out.connect(this.master!);
-
-    const osc = ctx.createOscillator();
-    osc.type = 'triangle';
-    osc.frequency.value = 240;
-    const tone = ctx.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.frequency.value = 1200;
-    tone.Q.value = 0.7;
-    const wobble = ctx.createGain();
-    wobble.gain.value = 0.5;
+    const swell = ctx.createGain();
+    swell.gain.value = 0.6;
+    swell.connect(out);
     const lfo = ctx.createOscillator();
-    lfo.frequency.value = 6;
-    const lfoDepth = ctx.createGain();
-    lfoDepth.gain.value = 0.4;
-    lfo.connect(lfoDepth).connect(wobble.gain);
-    osc.connect(tone).connect(wobble).connect(out);
-
+    lfo.frequency.value = 3;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.35;
+    lfo.connect(depth).connect(swell.gain);
     const noise = this.noiseSource(true);
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'lowpass';
-    bp.frequency.value = 1100;
-    bp.Q.value = 0.5;
-    const ng = ctx.createGain();
-    ng.gain.value = 0.3;
-    noise.connect(bp).connect(ng).connect(out);
-
-    osc.start();
-    lfo.start();
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 900;
+    lp.Q.value = 0.5;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 220;
+    noise.connect(hp).connect(lp).connect(swell);
     noise.start();
+    lfo.start();
     return {
       gain: out,
-      osc,
       stop: () => {
-        osc.stop();
-        lfo.stop();
         noise.stop();
+        lfo.stop();
       },
     };
   }
@@ -216,21 +219,20 @@ export class Sfx {
     };
   }
 
-  /** 每帧调用：吸收中、被光照速率、是否黑夜 */
-  update(absorbing: boolean, stage: Stage, lightDamage: number, dark: boolean): void {
+  /** 每帧调用：吸收中、阶段、当前目标的吸收进度 0..1、被光照速率、是否黑夜 */
+  update(absorbing: boolean, stage: Stage, lightDamage: number, dark: boolean, progress = 0): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
-    if (this.absorbLoop) {
-      this.absorbLoop.gain.gain.setTargetAtTime(absorbing ? 0.22 : 0, t, absorbing ? 0.03 : 0.06);
-      // 阶段越高越低沉（仍保持在扬声器能放出的范围）
-      this.absorbLoop.osc.frequency.setTargetAtTime(stage === 1 ? 260 : stage === 2 ? 215 : 180, t, 0.2);
+    this.absorbLoop?.gain.gain.setTargetAtTime(absorbing ? 0.1 : 0, t, absorbing ? 0.05 : 0.08);
+    // 吸收时按节拍冒出五声音阶的“咕嘟”气泡，音高随进度升高
+    if (absorbing && !this.wasAbsorbing) {
+      this.gulp(stage);
+      this.nextBubble = t + 0.14;
     }
-    // 吸收时随机冒“咕嘟”气泡
-    if (absorbing && !this.wasAbsorbing) this.gulp(stage);
     if (absorbing && t >= this.nextBubble) {
-      this.bubble(stage);
-      this.nextBubble = t + 0.09 + Math.random() * 0.14;
+      this.bubble(stage, progress);
+      this.nextBubble = t + 0.15 + (Math.random() - 0.5) * 0.05;
     }
     this.wasAbsorbing = absorbing;
     this.hissLoop?.gain.gain.setTargetAtTime(Math.min(0.12, lightDamage * 0.02), t, 0.05);
@@ -239,7 +241,7 @@ export class Sfx {
 
   /** 暂停 / 结算：所有持续音静音 */
   silenceLoops(): void {
-    this.update(false, 1, 0, false);
+    this.update(false, 1, 0, false, 0);
   }
 
   // ———————————————————————————— 一次性音效 ————————————————————————————
@@ -288,29 +290,34 @@ export class Sfx {
     src.stop(t0 + dur + 0.05);
   }
 
-  /** 开始吸收：一声“吞咽” */
+  /** 开始吸收：一声“吞咽”（从音阶的高音滑到低一档） */
   private gulp(stage: Stage): void {
-    const f = stage === 1 ? 420 : stage === 2 ? 360 : 300;
-    this.tone(f, 0.16, { type: 'triangle', vol: 0.28, to: f * 0.55 });
-    this.tone(f * 1.5, 0.08, { type: 'sine', vol: 0.12, delay: 0.05 });
+    const b = STAGE_BASE[stage];
+    this.tone(note(b + 3), 0.16, { type: 'triangle', vol: 0.2, to: note(b + 1) });
   }
 
-  /** 吸收中的气泡：音高快速上滑的短音 */
-  private bubble(stage: Stage): void {
-    const base = (stage === 1 ? 420 : stage === 2 ? 340 : 280) * (0.85 + Math.random() * 0.4);
-    this.tone(base, 0.06, { type: 'sine', vol: 0.13, to: base * 1.9 });
+  /** 吸收气泡：五声音阶上的短音，进度越高音越高；偶尔落到相邻音增加变化 */
+  private bubble(stage: Stage, progress: number): void {
+    const b = STAGE_BASE[stage];
+    let i = b + Math.min(4, Math.floor(Math.max(0, progress) * 5));
+    const r = Math.random();
+    if (r < 0.2) i -= 1;
+    else if (r > 0.85) i += 1;
+    const f = note(i);
+    this.tone(f, 0.13, { type: 'sine', vol: 0.15, to: f * 1.015 });
+    this.tone(f * 2, 0.07, { type: 'triangle', vol: 0.03 });
   }
 
-  /** 吃完一件资源：短促的“啵” */
+  /** 吃完一件资源：两个音阶音的轻快“叮咚” */
   pop(): void {
-    this.tone(600, 0.1, { type: 'sine', vol: 0.32, to: 1100 });
-    this.tone(1200, 0.06, { type: 'triangle', vol: 0.1, delay: 0.04 });
+    this.tone(note(7), 0.12, { type: 'triangle', vol: 0.22 });
+    this.tone(note(9), 0.16, { type: 'triangle', vol: 0.2, delay: 0.07 });
   }
 
   levelUp(stage: Stage): void {
-    const base = stage === 2 ? 262 : 330;
-    [1, 1.25, 1.5, 2].forEach((m, i) => this.tone(base * m, 0.22, { type: 'triangle', vol: 0.18, delay: i * 0.07 }));
-    this.tone(base, 0.5, { type: 'sine', vol: 0.12, to: base * 2 });
+    // C 大三和弦琶音；Lv.3 高一个八度
+    const o = stage === 3 ? 2 : 1;
+    [261.63, 329.63, 392.0, 523.25].forEach((f, i) => this.tone(f * o, 0.24, { type: 'triangle', vol: 0.18, delay: i * 0.07 }));
   }
 
   levelDown(): void {

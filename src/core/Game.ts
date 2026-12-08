@@ -260,11 +260,15 @@ export class Game {
 
     // 音效：持续音每帧跟随状态；警觉越过警戒线时报警
     const playing = s.phase === 'PLAYING';
+    const a = s.absorb;
+    const target = a.activeId !== null ? s.resources[a.activeId] : null;
+    const progress = a.guardActive ? s.final.drain / BALANCE.final.drainTime : target ? 1 - target.remaining / target.initial : 0;
     this.sfx.update(
-      playing && (s.absorb.activeId !== null || s.absorb.guardActive),
+      playing && (a.activeId !== null || a.guardActive),
       s.player.stage,
       playing ? s.player.lightDamage : 0,
       playing && !s.lightsOn,
+      progress,
     );
     if (playing && s.lightsOn && this.prevExposure < BALANCE.exposure.alert && s.exposure >= BALANCE.exposure.alert) this.sfx.alert();
     this.prevExposure = s.exposure;
