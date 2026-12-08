@@ -157,6 +157,10 @@ html, body {
   text-shadow: 0 2px 0 rgba(255, 255, 255, 0.6);
 }
 .obody { font-size: 14px; color: var(--ink); }
+.obody .cover {
+  display: block; width: 100%; max-height: 42vh; object-fit: cover; margin: 0 0 14px;
+  border: 3px solid var(--wood-d); border-radius: 10px; box-shadow: 0 3px 0 var(--wood-d);
+}
 .obody:empty { display: none; }
 .overlay button {
   margin-top: 18px; padding: 9px 30px; border-radius: 999px; cursor: pointer;

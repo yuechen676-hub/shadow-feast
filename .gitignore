@@ -1,3 +1,9 @@
 node_modules
 dist
 *.local
+
+# 私人文件：只保留在本地，不公开
+docs/
+*.docx
+~$*
+f17be7d1-*.png

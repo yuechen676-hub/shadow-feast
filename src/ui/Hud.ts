@@ -176,7 +176,8 @@ export class Hud {
       case 'READY':
         return set(
           '吞影 Shadow Feast',
-          `法师的魔法实验出了岔子，在卧室里诞生了一团奇怪的影子——就是你。<br>吞噬家具的投影，长大，然后吞噬追捕你的法师。<br>
+          `<img class="cover" src="${import.meta.env.BASE_URL}cover.jpg" alt="吞影 Shadow Feast 封面：法师提着灯，墨影在卧室里张开触手" />
+           法师的魔法实验出了岔子，在卧室里诞生了一团奇怪的影子——就是你。<br>吞噬家具的投影，长大，然后吞噬追捕你的法师。<br>
            光会让你消散：站在亮处会慢慢掉成长值，阳光和手电掉得更快，掉到阈值以下就会降级。<br>
            到 Lv.2 后可以关灯——黑暗中什么都能吃，但法师会拿着手电搜捕。<br><br>
            <kbd>WASD</kbd> 移动 · 按住 <kbd>左键</kbd> 吸收 · <kbd>E</kbd> 开关灯 · <kbd>Esc</kbd> 暂停 · <kbd>M</kbd> 静音`,
