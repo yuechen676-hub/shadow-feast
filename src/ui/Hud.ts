@@ -22,6 +22,7 @@ export class Hud {
   private shownPhase: Phase | null = null;
 
   onOverlayAction: () => void = () => {};
+  onMuteToggle: () => void = () => {};
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -42,6 +43,7 @@ export class Hud {
       <div class="hud-top-right card">
         <div class="timer-label" data-k="timerLabel"></div>
         <div class="timer" data-k="timer"></div>
+        <button class="mute" data-k="mute" title="静音（M）" aria-label="静音"></button>
       </div>
       <div class="hud-bottom"><div class="hint" data-k="hint"></div></div>
       <div class="labels" data-k="labels"></div>
@@ -58,6 +60,12 @@ export class Hud {
       e.stopPropagation();
       this.onOverlayAction();
     });
+    this.el.mute.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.onMuteToggle();
+    });
+    // 防止点按钮时同时触发画布上的吸收
+    this.el.mute.addEventListener('mousedown', (e) => e.stopPropagation());
 
     for (const st of [2, 3] as const) {
       const m = document.createElement('div');
@@ -171,7 +179,7 @@ export class Hud {
           `法师的魔法实验出了岔子，在卧室里诞生了一团奇怪的影子——就是你。<br>吞噬家具的投影，长大，然后吞噬追捕你的法师。<br>
            光会让你消散：站在亮处会慢慢掉成长值，阳光和手电掉得更快，掉到阈值以下就会降级。<br>
            到 Lv.2 后可以关灯——黑暗中什么都能吃，但法师会拿着手电搜捕。<br><br>
-           <kbd>WASD</kbd> 移动 · 按住 <kbd>左键</kbd> 吸收 · <kbd>E</kbd> 开关灯 · <kbd>Esc</kbd> 暂停`,
+           <kbd>WASD</kbd> 移动 · 按住 <kbd>左键</kbd> 吸收 · <kbd>E</kbd> 开关灯 · <kbd>Esc</kbd> 暂停 · <kbd>M</kbd> 静音`,
           '开始',
         );
       case 'PAUSED':
@@ -188,6 +196,11 @@ export class Hud {
         );
       }
     }
+  }
+
+  setMuted(m: boolean): void {
+    this.el.mute.textContent = m ? '🔇' : '🔊';
+    this.el.mute.setAttribute('aria-label', m ? '取消静音' : '静音');
   }
 
   /** 短暂提示（升级 / 降级 / 被抓等） */

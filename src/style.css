@@ -82,6 +82,12 @@ html, body {
 .timer-label { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; color: var(--danger); }
 .timer { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--wood-d); }
 .timer.low { color: var(--danger); }
+.mute {
+  pointer-events: auto; cursor: pointer; margin-top: 2px; padding: 0 6px;
+  font-size: 15px; line-height: 1.5; background: transparent; border: 0; border-radius: 6px;
+}
+.mute:hover { background: var(--parch-3); }
+.mute:focus-visible { outline: 2px solid var(--purple); }
 
 .hud-bottom { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; }
 .hint:empty { display: none; }

@@ -3,6 +3,7 @@
 import { BALANCE, STAGES } from '../config/balance';
 import { GROUND_BASIS } from '../config/camera';
 import { DebugPanel, DEV } from '../debug/DebugPanel';
+import { Sfx } from '../audio/Sfx';
 import { Renderer } from '../rendering/Renderer';
 import { Hud, type ScreenLabel } from '../ui/Hud';
 import { EventBus } from './EventBus';
@@ -16,6 +17,9 @@ const GUARD_ICON: Record<string, string> = { Alert: '!', Chase: '!!', Search: '?
 
 export class Game {
   readonly bus = new EventBus();
+  private readonly sfx = new Sfx();
+  /** 上一帧的警觉值，用于检测越过警戒线 */
+  private prevExposure = 0;
   private readonly sim: Simulation;
   private readonly renderer: Renderer;
   private readonly input: Input;
@@ -32,6 +36,8 @@ export class Game {
     this.hud = new Hud(root);
     this.debug = new DebugPanel(root);
     this.hud.onOverlayAction = () => this.onOverlayAction();
+    this.hud.onMuteToggle = () => this.hud.setMuted(this.sfx.toggleMute());
+    this.hud.setMuted(this.sfx.muted);
 
     this.bindKeys();
     this.bindToasts();
@@ -57,21 +63,41 @@ export class Game {
       if (to > from) {
         this.hud.toast(`升级！Lv.${to} ${STAGES[to].name}`, 'up');
         this.renderer.fx.levelUp(p.pos, p.radius);
+        this.sfx.levelUp(to);
       } else {
         this.hud.toast(`降级… Lv.${from} → Lv.${to}`, 'down');
         this.renderer.fx.splash(p.pos, p.radius, 12);
+        this.sfx.levelDown();
       }
     });
     this.bus.on('captured', ({ loss }) => {
       this.hud.toast(`被抓住了！-${Math.round(loss)}（碎片留在原地）`, 'down');
       const p = this.state.player;
       this.renderer.fx.splash(p.pos, Math.max(p.radius, 0.3), 22);
+      this.sfx.captured();
     });
     this.bus.on('resourceDepleted', ({ id }) => {
       const r = this.state.resources[id];
       if (r) this.renderer.fx.puff({ x: r.def.cx, z: r.def.cz });
+      this.sfx.pop();
     });
-    this.bus.on('finalStarted', () => this.hud.toast('永夜降临：吞掉法师的影子！', 'up'));
+    this.bus.on('finalStarted', () => {
+      this.hud.toast('永夜降临：吞掉法师的影子！', 'up');
+      this.sfx.finalStart();
+    });
+    this.bus.on('lightsChanged', ({ on, by }) => {
+      // 终局自动熄灯已有终局和弦；被抓亮灯已有撞击声
+      if (by === 'final' || by === 'capture') return;
+      this.sfx.lights(on);
+    });
+    this.bus.on('guardModeChanged', ({ to }) => {
+      if (this.state.phase === 'PLAYING' && to === 'Chase') this.sfx.chase();
+    });
+    this.bus.on('phaseChanged', ({ to }) => {
+      if (to !== 'PLAYING') this.sfx.silenceLoops();
+      if (to === 'WON') this.sfx.win();
+      if (to === 'LOST') this.sfx.lose();
+    });
   }
 
   private bindKeys(): void {
@@ -89,6 +115,9 @@ export class Game {
         case 'Enter':
         case 'Space':
           if (s.phase === 'READY' || s.phase === 'PAUSED') this.setPhase('PLAYING');
+          break;
+        case 'KeyM':
+          this.hud.setMuted(this.sfx.toggleMute());
           break;
         case 'Backquote':
           this.debug.toggle();
@@ -117,6 +146,30 @@ export class Game {
     this.sim.prime();
     if (q.has('autostart')) this.setPhase('PLAYING');
     this.devHold = q.has('hold');
+    if (q.has('sfxtest')) {
+      // 调用全部音效（需浏览器允许自动播放），检查合成是否报错
+      this.sfx.unlock();
+      try {
+        this.sfx.update(true, 2, 5, true);
+        this.sfx.pop();
+        this.sfx.levelUp(2);
+        this.sfx.levelUp(3);
+        this.sfx.levelDown();
+        this.sfx.lights(false);
+        this.sfx.lights(true);
+        this.sfx.alert();
+        this.sfx.chase();
+        this.sfx.captured();
+        this.sfx.finalStart();
+        this.sfx.win();
+        this.sfx.lose();
+        this.sfx.silenceLoops();
+        this.sfx.setMuted(this.sfx.muted);
+        console.log('[sfxtest] ok');
+      } catch (e) {
+        console.error('[sfxtest] failed', e);
+      }
+    }
     if (q.has('dark')) {
       // ?dark 或 ?dark=秒数（调试用，便于截图）
       s.lightsOn = false;
@@ -201,6 +254,17 @@ export class Game {
     const s = this.state;
     this.renderer.render(s, s.phase === 'PLAYING' ? frameDt : frameDt * 0.3);
     this.hud.update(s);
+
+    // 音效：持续音每帧跟随状态；警觉越过警戒线时报警
+    const playing = s.phase === 'PLAYING';
+    this.sfx.update(
+      playing && (s.absorb.activeId !== null || s.absorb.guardActive),
+      s.player.stage,
+      playing ? s.player.lightDamage : 0,
+      playing && !s.lightsOn,
+    );
+    if (playing && s.lightsOn && this.prevExposure < BALANCE.exposure.alert && s.exposure >= BALANCE.exposure.alert) this.sfx.alert();
+    this.prevExposure = s.exposure;
 
     const labels: ScreenLabel[] = [];
     if (s.phase === 'PLAYING') {
