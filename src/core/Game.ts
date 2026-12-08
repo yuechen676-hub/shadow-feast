@@ -41,7 +41,10 @@ export class Game {
 
     this.bindKeys();
     this.bindToasts();
-    if (DEV) this.applyDevParams();
+    if (DEV) {
+      this.applyDevParams();
+      (window as unknown as { __sfx: Sfx }).__sfx = this.sfx;
+    }
 
     this.loop = new GameLoop(
       BALANCE.fixedStep,
