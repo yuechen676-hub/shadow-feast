@@ -6,6 +6,7 @@ import { LIGHT_ALPHA, THEME } from '../config/theme';
 import { ROOM } from '../config/room';
 import { BASE_RESOURCE_COUNT, type GameState, type ResourceState } from '../core/GameState';
 import { allMaterials, buildFurniture, mat, type ColorMaterial } from './furniture';
+import { InkFX } from './fx';
 import { getCharacter, placeModel } from './models';
 import { GUARD_CHARACTER, GuardView, PlayerView, PolyMesh, styleShadow, type ShadowMode } from './views';
 
@@ -38,6 +39,8 @@ export class Renderer {
   private readonly player = new PlayerView();
   private readonly guard = new GuardView(getCharacter(GUARD_CHARACTER.file));
   private readonly reachRing: THREE.Mesh;
+  /** 墨迹特效（由 Game 根据事件触发） */
+  readonly fx = new InkFX();
   /** 主灯（纸灯笼）的室内补光，随开关灯淡入淡出 */
   private readonly mainLight = new THREE.PointLight(L.main, 0, 9, 1.6);
   private time = 0;
@@ -71,7 +74,7 @@ export class Renderer {
     this.viewCone = new PolyMesh(0.037, 48, { renderOrder: 3 }).addTo(this.scene);
     this.flashCone = new PolyMesh(0.04, 48, { blending: lightBlend, renderOrder: 4 }).addTo(this.scene);
 
-    this.scene.add(this.player.group, this.guard.group);
+    this.scene.add(this.player.group, this.guard.group, this.fx.group);
 
     this.reachRing = new THREE.Mesh(
       new THREE.RingGeometry(0.96, 1, 48),
@@ -320,6 +323,8 @@ export class Renderer {
 
     this.player.update(s.player, t, a.activeId !== null || a.guardActive, this.dark, s.invulnerable > 0, frameDt);
     this.guard.update(g, t, a.guardActive, frameDt);
+    const source = a.guardActive ? s.guardShadow : a.activeId !== null ? s.resources[a.activeId].polygon : null;
+    this.fx.update(frameDt, s.player.pos, s.player.radius, s.phase === 'PLAYING' ? source : null);
 
     this.reachRing.visible = this.showReach;
     this.reachRing.position.x = s.player.pos.x;

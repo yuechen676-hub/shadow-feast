@@ -22,6 +22,8 @@ export class Game {
   private readonly hud: Hud;
   private readonly debug: DebugPanel;
   private readonly loop: GameLoop;
+  /** 调试：?hold 模拟一直按住左键（截图用） */
+  private devHold = false;
 
   constructor(root: HTMLElement) {
     this.sim = new Simulation(this.bus, GROUND_BASIS);
@@ -51,10 +53,24 @@ export class Game {
   private bindToasts(): void {
     this.bus.on('stageChanged', ({ from, to }) => {
       if (this.state.phase !== 'PLAYING') return;
-      if (to > from) this.hud.toast(`升级！Lv.${to} ${STAGES[to].name}`, 'up');
-      else this.hud.toast(`降级… Lv.${from} → Lv.${to}`, 'down');
+      const p = this.state.player;
+      if (to > from) {
+        this.hud.toast(`升级！Lv.${to} ${STAGES[to].name}`, 'up');
+        this.renderer.fx.levelUp(p.pos, p.radius);
+      } else {
+        this.hud.toast(`降级… Lv.${from} → Lv.${to}`, 'down');
+        this.renderer.fx.splash(p.pos, p.radius, 12);
+      }
     });
-    this.bus.on('captured', ({ loss }) => this.hud.toast(`被抓住了！-${Math.round(loss)}（碎片留在原地）`, 'down'));
+    this.bus.on('captured', ({ loss }) => {
+      this.hud.toast(`被抓住了！-${Math.round(loss)}（碎片留在原地）`, 'down');
+      const p = this.state.player;
+      this.renderer.fx.splash(p.pos, Math.max(p.radius, 0.3), 22);
+    });
+    this.bus.on('resourceDepleted', ({ id }) => {
+      const r = this.state.resources[id];
+      if (r) this.renderer.fx.puff({ x: r.def.cx, z: r.def.cz });
+    });
     this.bus.on('finalStarted', () => this.hud.toast('永夜降临：吞掉法师的影子！', 'up'));
   }
 
@@ -89,7 +105,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => document.hidden && autoPause());
   }
 
-  /** 开发用 URL 参数：?autostart&sun=0.7&growth=40&dark[=秒]&px=&pz=&polys&reach */
+  /** 开发用 URL 参数：?autostart&sun=0.7&growth=40&dark[=秒]&px=&pz=&hold&polys&reach */
   private applyDevParams(): void {
     const q = new URLSearchParams(location.search);
     const s = this.state;
@@ -100,6 +116,7 @@ export class Game {
     this.renderer.showReach = q.has('reach');
     this.sim.prime();
     if (q.has('autostart')) this.setPhase('PLAYING');
+    this.devHold = q.has('hold');
     if (q.has('dark')) {
       // ?dark 或 ?dark=秒数（调试用，便于截图）
       s.lightsOn = false;
@@ -167,6 +184,11 @@ export class Game {
   }
 
   private step(dt: number): void {
+    if (this.devHold) {
+      this.input.mouseHeld = true;
+      const a = this.state.absorb;
+      if (a.activeId === null && !a.guardActive) this.input.mousePressed = true;
+    }
     const end = this.sim.step(dt, this.input);
     this.input.consumeEdges();
     if (end && this.state.phase === 'PLAYING') {

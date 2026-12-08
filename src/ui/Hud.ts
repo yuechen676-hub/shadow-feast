@@ -27,19 +27,19 @@ export class Hud {
     this.root = document.createElement('div');
     this.root.className = 'hud';
     this.root.innerHTML = `
-      <div class="hud-top-left">
+      <div class="hud-top-left card">
         <div class="stage"><span data-k="stage"></span> <span class="growth-num" data-k="growth"></span></div>
         <div class="growth-bar"><div class="growth-fill" data-k="fill"></div><div data-k="marks"></div></div>
         <div class="next" data-k="next"></div>
         <div class="drain" data-k="drain"></div>
       </div>
       <div class="toasts" data-k="toasts"></div>
-      <div class="hud-top-center">
+      <div class="hud-top-center card">
         <div class="expo-label" data-k="expoLabel">警觉</div>
         <div class="expo-bar"><div class="expo-fill" data-k="expo"></div><div class="expo-mark" style="left:60%"></div></div>
         <div class="light-state" data-k="light"></div>
       </div>
-      <div class="hud-top-right">
+      <div class="hud-top-right card">
         <div class="timer-label" data-k="timerLabel"></div>
         <div class="timer" data-k="timer"></div>
       </div>
