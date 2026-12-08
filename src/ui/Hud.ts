@@ -59,6 +59,7 @@ export class Hud {
           <button class="menu-btn" data-k="tHelp">操作说明</button>
           <button class="menu-btn" data-k="tSound"></button>
           <div class="menu-hint">按 <kbd>Enter</kbd> 开始</div>
+          <div class="touch-note">本游戏需要键盘和鼠标，请在电脑上游玩</div>
         </nav>
         <div class="help-card card" data-k="tHelpCard" role="dialog" aria-label="操作说明">
           <h2>操作说明</h2>

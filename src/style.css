@@ -249,3 +249,13 @@ kbd {
   .title-cn { font-size: 30px; }
   .title-tagline p { font-size: 13px; }
 }
+
+/* 手机 / 平板（触屏、无精确指针）：提示在电脑上游玩 */
+.touch-note { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .touch-note {
+    display: block; text-align: center; font-size: 13px; font-weight: 700; line-height: 1.5;
+    padding: 6px 10px; border-radius: 8px; color: var(--parch); background: rgba(217, 83, 79, 0.85);
+  }
+  .menu-hint { display: none; }
+}
